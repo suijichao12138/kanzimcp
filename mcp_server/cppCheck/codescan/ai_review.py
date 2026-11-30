@@ -68,7 +68,7 @@ _DEFAULTS = {
         "github_token": None,
         "working_directory": ".",
         "base_directory": "./.copilot-data",
-        "response_timeout_seconds": 300,
+        "response_timeout_seconds": 90,
         "max_idle_seconds": 300,
         "resume_failure": "error",
         "configuration_change": "error",
@@ -417,7 +417,7 @@ async def _list_models(client) -> list:
 from contextlib import suppress  # noqa: E402
 
 
-async def _run_one_batch(client, session_kwargs, prompt: str) -> str:
+async def _run_one_batch(client, session_kwargs, prompt: str, log=None) -> str:
     """单批次：新建 session → 发 prompt → 收结果 → 销毁。"""
     session = await client.create_session(**session_kwargs)
     last = {"text": ""}
@@ -432,7 +432,7 @@ async def _run_one_batch(client, session_kwargs, prompt: str) -> str:
     session.on(on_event)
     await session.send(prompt)
     # 等待结果：轮询 last 直到非空或超时
-    timeout = session_kwargs.get("response_timeout_seconds", 300)
+    timeout = session_kwargs.get("response_timeout_seconds", 90)
     t0 = time.time()
     while time.time() - t0 < timeout:
         if last["text"]:
@@ -440,7 +440,7 @@ async def _run_one_batch(client, session_kwargs, prompt: str) -> str:
         await asyncio.sleep(1)
     with suppress(Exception):
         await session.disconnect()
-    if not last["text"]:
+    if not last["text"] and log is not None:
         log.warn("AI 批次响应超时（%ds），返回空结果" % timeout)
     return last["text"]
 
@@ -535,8 +535,10 @@ def run_ai_review(src, out_dir, cfg, log, spec=None) -> dict:
         async def _work(idx, batch):
             async with sem:
                 t0b = time.time()
+                log.info("AI 审查批次 %d/%d 开始（%d 个单元）..."
+                         % (idx + 1, len(batches), len(batch)))
                 prompt = build_batch_prompt(clauses, batch)
-                text = await _run_one_batch(client, session_kwargs, prompt)
+                text = await _run_one_batch(client, session_kwargs, prompt, log)
                 findings = parse_response(text)
                 # 每批完成即打进度日志（避免长时间无输出像卡死）
                 log.info("AI 审查批次 %d/%d 完成：%d 条初步建议（耗时 %.0fs）"
