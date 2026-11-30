@@ -565,7 +565,13 @@ def _s1b_file(path, rel, raw, F) -> None:
     # ── YB-72 源文件内不直接声明外部函数（应用头文件）──
     # 排除控制语句关键字（if/for/while/switch/catch）防止误报，
     # 与 _func_matches 的过滤保持一致。
-    for m in re.finditer(r"^\s*(?:[\w:<>,*&\s]+?)\s+(\w+)\s*\([^;]*\)\s*;\s*$", joined, re.M):
+    # 另排除变量构造声明（std::unique_lock<std::mutex> m_lock(m_mutex); 等）:
+    # 函数声明的参数列表是类型（int a / char* b / 空 / void），
+    # 而变量构造的参数是表达式（m_mutex / 10 / "str"）——首 token 非类型。
+    _TYPE_PTR_RE = re.compile(
+        r"^\s*(?:const\s+)?(?:[A-Za-z_]\w*\s*::\s*)*"
+        r"[A-Za-z_]\w*(?:\s*<[^;]*>)?(?:\s*\*+\s*|\s*&\s*|\s+[A-Za-z_]\w*\s*|\)\s*|\s*,\s*|\s*$)")
+    for m in re.finditer(r"^\s*(?:[\w:<>,*&\s]+?)\s+(\w+)\s*\(([^;]*)\)\s*;\s*$", joined, re.M):
         ln = joined[: m.start()].count("\n") + 1
         # 排除头文件中的声明
         if is_hdr:
@@ -577,6 +583,21 @@ def _s1b_file(path, rel, raw, F) -> None:
         # 排除控制语句关键字（if (a) ; 空语句等误报）
         if m.group(1) in _FUNC_KW:
             continue
+        # 排除变量构造声明：参数列表不是类型开头（表达式/字面量/裸变量名）
+        params = m.group(2).strip()
+        if params and params != "void":
+            first = params.split(",", 1)[0].strip()
+            # 类型开头的特征：类型词 / 指针 / 引用 / 模板类型 / 限定名
+            is_typeish = (
+                first in _TYPE_WORDS
+                or re.match(r"^[A-Za-z_]\w*\s*::", first)   # std::string& 等
+                or re.match(r"^(?:const\s+)?[A-Za-z_]\w*\s*::", first)  # const std::string&
+                or re.match(r"^[A-Za-z_]\w*\s*<", first)    # vector<int> 等
+                or re.match(r"^(?:const\s+)?[A-Za-z_]\w*\s*[&*]", first)
+                or re.match(r"^(?:const\s+)?[A-Za-z_]\w*\s+[A-Za-z_]\w*$", first)
+            )
+            if not is_typeish:
+                continue
         F.append(_f(rel, ln, "YB-No.72",
                     "源文件内直接声明函数 '%s'，应包含对应头文件" % m.group(1),
                     "warning"))
