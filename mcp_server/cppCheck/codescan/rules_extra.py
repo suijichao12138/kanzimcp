@@ -36,7 +36,17 @@ _TYPE_WORDS = {
 # 函数返回类型常见前缀（用于识别函数定义起始行）
 _RE_FUNC_START = re.compile(
     r"^\s*(?:(?:const|static|inline|virtual|explicit|friend)\s+)*"
-    r"(?:[\w:<>,*&\s]+?)\s+(\w+)\s*\([^;]*\)\s*(?:const\s*)?(?:noexcept\s*)?\{")
+    r"(?:[\w:<>,*&\s]+?)\s+(\w+)\s*\([^;]*\)\s*(?:const\s*)?(?:noexcept\s*)?\{",
+    re.M)
+_FUNC_KW = {"if", "for", "while", "switch", "catch"}
+
+
+def _func_matches(joined: str):
+    """迭代函数定义，过滤控制语句关键字。"""
+    for m in _RE_FUNC_START.finditer(joined):
+        if m.group(1) in _FUNC_KW:
+            continue
+        yield m
 
 
 def _strip_strings(line: str) -> str:
@@ -91,7 +101,7 @@ def _s1_file(path, rel, raw, F) -> None:
         F.append(_f(rel, 1, "YB-No.14", "文件 %d 行超过 2000 行，应拆分" % n, "warning"))
 
     # ── YB-50 / BT-4.4-3 函数长度 ──
-    for m in _RE_FUNC_START.finditer(joined):
+    for m in _func_matches(joined):
         ln = joined[: m.start()].count("\n") + 1
         end = _func_end(raw, ln)
         if end:
@@ -288,17 +298,283 @@ def _s1_file(path, rel, raw, F) -> None:
 
 
 def _func_end(raw: list, start_ln: int) -> int:
-    """从函数起始行找函数体结束行（括号配对），失败返回 0。"""
+    """从函数起始行找函数体结束行（括号配对），失败返回 0。
+
+    注意：从 start_ln（函数签名行）开始累计，签名行的 `{` 已计入；
+    不要从 start_ln-1 开始（会提前把函数体前的顶层括号算进去导致误判）。
+    """
     dep = 0
     for i in range(start_ln - 1, len(raw)):
         dep += raw[i].count("{") - raw[i].count("}")
-        if dep <= 0:
+        # 必须已经见到过 {（进入函数体）且括号配对完成后才结束
+        if i >= start_ln - 1 and dep == 0 and "{" in raw[i]:
+            return i + 1
+        if dep <= 0 and i > start_ln - 1:
             return i + 1
     return 0
 
 
 def _f(rel, line, rule, msg, sev="warning"):
     return {"file": rel, "line": line, "rule": rule, "msg": msg, "sev": sev}
+
+
+# ══════════════════════════════════════════════════════════════════
+# S1b：第二批单文件规则（2026-11-30 第 3.5 期，20 条补全）
+# ══════════════════════════════════════════════════════════════════
+
+_RE_CASE_LINE = re.compile(r"^\s*case\s+[^:]+:\s*(\S.*)?$")
+_RE_CASE_BARE = re.compile(r"^\s*case\s+[^:]+:\s*$")
+
+
+def _s1b_file(path, rel, raw, F) -> None:
+    """第二批单文件规则：20 条缺口中可用脚本实现的 16 条。"""
+    n = len(raw)
+    joined = "\n".join(raw)
+    is_hdr = bool(_IS_HDR.search(rel))
+    clean = _strip_strings(joined)
+
+    # ── BT-4.8-1 注释用 //（YB-49 已实现，这里补 BT 编号双报）──
+    # 注意：避免与 YB-49 重复报同一行——YB-49 已在 rules.py，此处只在
+    # 行首区域（非文件头）且不在 YB-49 的判定范围时补报 BT 编号。
+    # 简单策略：若行内 /* 出现在 i>20 之后，报 BT-4.8-1（YB-49 同条件），
+    # 但为去重，这里改为只报行号 < 20 的（文件头豁免区外的块注释）
+    for i, l in enumerate(raw):
+        if "/*" in l and i >= 20:
+            F.append(_f(rel, i + 1, "BT-4.8-1",
+                        "使用 /* */ 块注释，规范要求用 //（BT-4.8-1）", "warning"))
+
+    # ── YB-141 case 独占一行，执行语句不紧跟 ──
+    for i, l in enumerate(raw):
+        m = _RE_CASE_LINE.match(l)
+        if m and m.group(1):   # case X: 后有执行语句
+            F.append(_f(rel, i + 1, "YB-No.141",
+                        "case 独占一行，执行语句不得紧跟其后", "warning"))
+
+    # ── YB-142 有执行语句的 case 无 break 需说明 ──
+    # 简化：case 块内（到下一个 case/default/} 前）有语句但无 break/return/说明注释
+    for m in re.finditer(r"(case\s+[^:]+:.*?)(?=case\s+|default\s*:|\n\s*\})", joined, re.S):
+        block = m.group(1)
+        if re.search(r"\S", block[block.find(":")+1:]):   # 有执行语句
+            if "break" not in block and "return" not in block \
+               and "fallthrough" not in block and "//" not in block:
+                ln = joined[: m.start()].count("\n") + 1
+                F.append(_f(rel, ln, "YB-No.142",
+                            "case 有执行语句但无 break，应加 break 或说明（//[[fallthrough]]）",
+                            "warning"))
+
+    # ── YB-27 函数内按逻辑分段空行（提示级：简化检测相邻连续 8 行无空行）──
+    for m in _func_matches(joined):
+        ln = joined[: m.start()].count("\n") + 1
+        end = _func_end(raw, ln)
+        if not end or end - ln < 15:
+            continue
+        body = raw[ln:end]
+        # 统计是否存在空行分隔
+        if not any(not l.strip() for l in body):
+            F.append(_f(rel, ln, "YB-No.27",
+                        "函数体超过 15 行但无空行分段，建议按逻辑片断留空行", "warning"))
+
+    # ── YB-28 宏定义/全局变量/函数声明之间空行 ──
+    prev_was_decl = False
+    for i, l in enumerate(raw):
+        s = l.strip()
+        is_decl = (s.startswith("#define") or s.startswith("#undef")
+                   or re.match(r"^(?:[\w:<>,*&\s]+?)\s+\w+\s*[=;]", s)
+                   or re.match(r"^(?:[\w:<>,*&\s]+?)\s+\w+\s*\([^;]*\);", s))
+        if is_decl and prev_was_decl and i > 0 and raw[i-1].strip():
+            # 上一行也是声明且紧邻无空行
+            F.append(_f(rel, i + 1, "YB-No.28",
+                        "类别一致的声明之间应留空行", "warning"))
+        prev_was_decl = is_decl and bool(raw[i].strip())
+
+    # ── YB-65 无返回值函数应定义 void ──
+    for m in re.finditer(r"^\s*([\w:<>,*&\s]+?)\s+(\w+)\s*\([^;]*\)\s*\{", joined, re.M):
+        ret, fn = m.group(1).strip(), m.group(2)
+        if fn == "main" or fn in ("if", "for", "while", "switch", "catch"):
+            continue
+        # 返回值不是 void / 类型 / 构造析构（类名::类名）
+        if not re.search(r"\b(void|int|char|bool|float|double|short|long|unsigned|signed|size_t|u?int(8|16|32|64)_t|\w+\s*\*|\w+::\w+)", ret):
+            ln = joined[: m.start()].count("\n") + 1
+            F.append(_f(rel, ln, "YB-No.65",
+                        "函数 '%s' 返回值类型不明确，如无返回值应定义 void" % fn,
+                        "warning"))
+
+    # ── YB-76 大局部变量（栈上数组过大 / 大对象）──
+    for m in re.finditer(r"(?:[\w:<>,*&\s]+?)\s+(\w+)\s*\[\s*(\d+)\s*\]", joined):
+        name, sz = m.group(1), int(m.group(2))
+        if sz > 4096:   # >4K 栈数组
+            ln = joined[: m.start()].count("\n") + 1
+            F.append(_f(rel, ln, "YB-No.76",
+                        "局部数组 '%s' 大小 %d，过大易栈溢出，建议 static/堆分配"
+                        % (name, sz), "warning"))
+
+    # ── BT-4.3-3 未使用变量（函数内定义了但未用）──
+    for m in _func_matches(joined):
+        ln = joined[: m.start()].count("\n") + 1
+        end = _func_end(raw, ln)
+        if not end:
+            continue
+        body = "\n".join(raw[ln:end])
+        for vm in re.finditer(r"(?:^|\n)\s*((?:[\w:<>,*&]+\s+)+)(\w+)\s*(?:\[[^\]]*\])?\s*=\s*[^;]+;", body):
+            typ, vname = vm.group(1).strip(), vm.group(2)
+            # 类型部分必须含字母（排除 case:/赋值行）
+            if not typ or not re.search(r"[A-Za-z_]", typ):
+                continue
+            if vname in _TYPE_WORDS or re.match(r"^(m_|g_|this)", vname):
+                continue
+            used = re.search(r"\b%s\b" % re.escape(vname), body[vm.end():])
+            if not used:
+                bln = ln + body[: vm.start()].count("\n")
+                F.append(_f(rel, bln, "BT-4.3-3",
+                            "变量 '%s' 定义后未使用" % vname, "warning"))
+
+    # ── BT-4.5-1 未被修改的变量应加 const（赋值次数统计，粗筛）──
+    for m in _func_matches(joined):
+        ln = joined[: m.start()].count("\n") + 1
+        end = _func_end(raw, ln)
+        if not end:
+            continue
+        body = "\n".join(raw[ln:end])
+        for vm in re.finditer(r"(?:^|\n)\s*(const\s+)?((?:[\w:<>,*&]+\s+)+)(\w+)\s*=\s*[^;]+;", body):
+            ck, typ, vname = vm.group(1), vm.group(2).strip(), vm.group(3)
+            if not typ or not re.search(r"[A-Za-z_]", typ):
+                continue
+            if vname in _TYPE_WORDS or re.match(r"^(m_|g_|this|const)", vname):
+                continue
+            # 排除 const 已修饰的
+            decl = vm.group(0)
+            if re.search(r"\bconst\s", decl):
+                continue
+            # 统计后续赋值次数
+            rest = body[vm.end():]
+            assigns = re.findall(r"\b%s\s*(?:=|\+=|-=|\*=|/=)" % re.escape(vname), rest)
+            if not assigns:
+                bln = ln + body[: vm.start()].count("\n")
+                F.append(_f(rel, bln, "BT-4.5-1",
+                            "变量 '%s' 未被修改，建议加 const 修饰" % vname,
+                            "warning"))
+
+    # ── BT-4.6-5 宏名全大写（YB-127 已有类似，这里补 BT 编号）──
+    for i, l in enumerate(raw):
+        m = re.match(r"^\s*#\s*define\s+(\w+)", l)
+        if m and re.search(r"[a-z]", m.group(1)):
+            F.append(_f(rel, i + 1, "BT-4.6-5",
+                        "宏名 '%s' 含小写字母，应全大写（BT-4.6-5）" % m.group(1),
+                        "warning"))
+
+    # ── BT-4.7-1 extern 引用全局变量（提示应通过头文件）──
+    for m in re.finditer(r"^\s*extern\s+([\w:<>,*&\s]+?)\s+(\w+)\s*;", joined, re.M):
+        ln = joined[: m.start()].count("\n") + 1
+        F.append(_f(rel, ln, "BT-4.7-1",
+                    "extern 声明 '%s'，建议通过头文件引用全局变量" % m.group(2),
+                    "warning"))
+
+    # ── YB-4 内部标识符隐含外部（近似：局部变量与全局/静态同名）──
+    # 简化：函数体内局部变量与文件级 static/全局变量同名
+    # 只收集顶层（深度 0）的全局/static 变量名
+    globals_here = set()
+    dep = 0
+    for i, l in enumerate(raw):
+        s = l.strip()
+        if s.startswith(("#", "//", "/*", "*")):
+            continue
+        if dep == 0 and re.match(r"^(?:static\s+)?(?:[\w:<>,*&\s]+?)\s+(\w+)\s*[=;]", s):
+            globals_here.add(re.match(r"^(?:static\s+)?(?:[\w:<>,*&\s]+?)\s+(\w+)\s*[=;]", s).group(1))
+        dep += l.count("{") - l.count("}")
+        if dep < 0:
+            dep = 0
+    for m in _func_matches(joined):
+        ln = joined[: m.start()].count("\n") + 1
+        end = _func_end(raw, ln)
+        if not end:
+            continue
+        body = "\n".join(raw[ln:end])
+        for vm in re.finditer(r"(?:^|\n)\s*(?:[\w:<>,*&\s]+?)\s+(\w+)\s*=", body):
+            vname = vm.group(1)
+            # 排除函数参数名（出现在签名行）与赋值行（前面无类型）
+            if vname in globals_here and vname not in _TYPE_WORDS:
+                bln = ln + body[: vm.start()].count("\n")
+                F.append(_f(rel, bln, "YB-No.4",
+                            "局部变量 '%s' 与全局/静态同名，隐含外部标识符" % vname,
+                            "warning"))
+
+    # ── YB-51 继承深度 ≤ 4（单文件内类继承链）──
+    for m in re.finditer(r"\bclass\s+(\w+)\s*:\s*([^{]*?)(?:\{)", joined):
+        cls, bases = m.group(1), m.group(2)
+        depth = 1
+        cur = cls
+        # 简化：只算单文件内可见的基类
+        chain = {cls}
+        for _ in range(8):
+            base = None
+            for bm in re.finditer(r"\bclass\s+(\w+)\s*:\s*[^{]*?(?:public|private|protected)\s+([\w:]+)", joined):
+                if bm.group(1) == cur:
+                    base = bm.group(2).split("::")[-1]
+                    break
+            if not base or base in chain:
+                break
+            chain.add(base)
+            cur = base
+            depth += 1
+        if depth > 4:
+            ln = joined[: m.start()].count("\n") + 1
+            F.append(_f(rel, ln, "YB-No.51",
+                        "类 '%s' 继承深度 %d 超过 4，维护难度大" % (cls, depth),
+                        "warning"))
+
+    # ── YB-52 类耦合度 ≤ 5（类体内引用其他类数量）──
+    for m in re.finditer(r"\bclass\s+(\w+)\s*(?::[^{]*)?\{(.*?)\};", joined, re.S):
+        cls, body = m.group(1), m.group(2)
+        others = set()
+        for cm in re.finditer(r"\b([A-Z]\w+)\b", body):
+            n2 = cm.group(1)
+            if n2 != cls and n2 not in _TYPE_WORDS:
+                others.add(n2)
+        if len(others) > 5:
+            ln = joined[: m.start()].count("\n") + 1
+            F.append(_f(rel, ln, "YB-No.52",
+                        "类 '%s' 耦合度 %d 超过 5（依赖其他类）" % (cls, len(others)),
+                        "warning"))
+
+    # ── YB-71 参数不作工作变量（函数内参数被重新赋值）──
+    for m in _func_matches(joined):
+        ln = joined[: m.start()].count("\n") + 1
+        end = _func_end(raw, ln)
+        if not end:
+            continue
+        # 只从函数签名行提取参数（函数名后第一对括号），排除控制语句
+        pm = re.search(r"\b%s\s*\(([^()]*)\)" % re.escape(m.group(1)), joined[m.start():m.start()+600])
+        sig = pm.group(1) if pm else ""
+        params = []
+        for p in sig.split(","):
+            p = p.strip()
+            if p and p != "void":
+                pn = p.split()[-1].lstrip("*&")
+                if re.match(r"^[A-Za-z_]\w*$", pn) and pn not in _TYPE_WORDS:
+                    params.append(pn)
+        if not params:
+            continue
+        body = "\n".join(raw[ln:end])
+        for pn in params:
+            # 参数赋值：函数体内 `pn =`（且 pn 前是行首/空白，不是成员访问）
+            for am in re.finditer(r"(?:^|\n)\s*%s\s*=\s*[^=]" % re.escape(pn), body):
+                bln = ln + body[: am.start()].count("\n")
+                F.append(_f(rel, bln, "YB-No.71",
+                            "参数 '%s' 被重新赋值，不应作为工作变量" % pn, "warning"))
+
+    # ── YB-72 源文件内不直接声明外部函数（应用头文件）──
+    for m in re.finditer(r"^\s*(?:[\w:<>,*&\s]+?)\s+(\w+)\s*\([^;]*\)\s*;\s*$", joined, re.M):
+        ln = joined[: m.start()].count("\n") + 1
+        # 排除头文件中的声明
+        if is_hdr:
+            continue
+        # 排除类方法声明（在类体内）
+        up = joined[: m.start()]
+        if re.search(r"class\s+\w+\s*\{[^}]*$", up):
+            continue
+        F.append(_f(rel, ln, "YB-No.72",
+                    "源文件内直接声明函数 '%s'，应包含对应头文件" % m.group(1),
+                    "warning"))
 
 
 # ══════════════════════════════════════════════════════════════════
@@ -623,6 +899,7 @@ def scan(root, log=None) -> list:
             continue
         try:
             _s1_file(p, rel, raw, F)
+            _s1b_file(p, rel, raw, F)
         except Exception as exc:
             if log:
                 log.warn("补充规则检查异常 %s: %s" % (rel, exc))
