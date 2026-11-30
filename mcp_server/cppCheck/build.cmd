@@ -67,7 +67,6 @@ if errorlevel 1 (
     exit /b 1
 )
 
-
 rem ---------- [2.5/6] 准备 Copilot SDK / runtime（对齐 nlp_worker，外置不打包进 exe） ----------
 if /i "%~1"=="--skip-deps" (
     echo         跳过（--skip-deps）
@@ -79,6 +78,14 @@ set "RUNTIME_DIR=%CD%\tools\_internal\runtime"
 set "RUNTIME_EXE=%RUNTIME_DIR%\copilot.exe"
 if exist "%RUNTIME_EXE%" (
     echo         runtime 已存在，跳过下载：%RUNTIME_EXE%
+    goto :check_pyinstaller
+)
+
+rem 复用 build\copilot-runtime（nlp_worker 同款，用户可直接放这，跳过下载）
+if exist "%CD%\build\copilot-runtime\copilot.exe" (
+    echo         复用 build\copilot-runtime，跳过下载
+    if not exist "%RUNTIME_DIR%" mkdir "%RUNTIME_DIR%"
+    xcopy /e /y /q "%CD%\build\copilot-runtime\*" "%RUNTIME_DIR%\" >nul
     goto :check_pyinstaller
 )
 
@@ -99,15 +106,17 @@ if errorlevel 1 (
     goto :check_pyinstaller
 )
 
-rem 把 runtime 复制到缓存目录（spec 打包时从这读）
-rem 下载位置：%CD%\build\copilot-runtime\copilot.exe（SDK download-runtime 默认）
+rem 把下载的 runtime 完整目录复制到缓存目录（spec 打包时从这读）
+rem 下载位置：%CD%\build\copilot-runtime\（SDK download-runtime 默认，完整目录）
 if not exist "%RUNTIME_DIR%" mkdir "%RUNTIME_DIR%"
 if defined COPILOT_RUNTIME_SOURCE (
-    copy /y "%COPILOT_RUNTIME_SOURCE%" "%RUNTIME_EXE%" >nul
+    if exist "%COPILOT_RUNTIME_SOURCE%\copilot.exe" (
+        xcopy /e /y /q "%COPILOT_RUNTIME_SOURCE%\*" "%RUNTIME_DIR%\" >nul
+    )
 )
 if not exist "%RUNTIME_EXE%" (
     if exist "%CD%\build\copilot-runtime\copilot.exe" (
-        copy /y "%CD%\build\copilot-runtime\copilot.exe" "%RUNTIME_EXE%" >nul
+        xcopy /e /y /q "%CD%\build\copilot-runtime\*" "%RUNTIME_DIR%\" >nul
     )
 )
 
@@ -200,7 +209,6 @@ echo.
 endlocal
 exit /b 0
 
-
 :find_python
 for /f "delims=" %%I in ('where python 2^>nul') do (
     if not defined PYEXE set "PYEXE=%%I"
@@ -211,5 +219,4 @@ if not defined PYEXE (
     )
 )
 goto :eof
-
 

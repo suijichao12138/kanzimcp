@@ -22,23 +22,33 @@ from PyInstaller.utils.hooks import collect_submodules, collect_all, copy_metada
 
 BASE = Path(SPECPATH).resolve()
 
-# Copilot runtime（copilot.exe）：
-#   1) 优先用 build.cmd 缓存的 tools/_internal/runtime/copilot.exe
-#   2) 其次 SDK download-runtime 默认位置 build/copilot-runtime/copilot.exe
-#   3) 或环境变量 COPILOT_RUNTIME_SOURCE 指向的已下载 copilot.exe
+# Copilot runtime（完整目录，对齐 nlp_worker）：
+#   1) 优先用 build.cmd 缓存的 tools/_internal/runtime/
+#   2) 其次用户/构建机已放置的 build/copilot-runtime/（nlp_worker 同款）
+#   3) 或环境变量 COPILOT_RUNTIME_BUNDLE / COPILOT_RUNTIME_SOURCE 指定
 # 均不存在时跳过（--ai 功能不可用，不影响其他静态检查）。
 import os as _os
-_candidates = [
-    BASE / "tools" / "_internal" / "runtime" / "copilot.exe",
-    BASE / "build" / "copilot-runtime" / "copilot.exe",
-]
-_runtime_path = next((p for p in _candidates if p.is_file()), None)
-if _runtime_path is None:
-    _src = _os.environ.get("COPILOT_RUNTIME_SOURCE", "")
-    if _src:
-        _runtime_path = Path(_src)
-        if not _runtime_path.is_file():
-            raise SystemExit("COPILOT_RUNTIME_SOURCE 指向的文件不存在: %s" % _src)
+from PyInstaller.utils.hooks import collect_all, copy_metadata, collect_submodules, collect_data_files
+
+_runtime_bundle = None
+for _cand in (
+    BASE / "tools" / "_internal" / "runtime",
+    BASE / "build" / "copilot-runtime",
+):
+    if _cand.is_dir() and (_cand / "copilot.exe").is_file():
+        _runtime_bundle = _cand
+        break
+if _runtime_bundle is None:
+    _b = _os.environ.get("COPILOT_RUNTIME_BUNDLE", "")
+    if _b and Path(_b).is_dir():
+        _runtime_bundle = Path(_b)
+if _runtime_bundle is None:
+    _s = _os.environ.get("COPILOT_RUNTIME_SOURCE", "")
+    if _s:
+        _src_path = Path(_s)
+        if not _src_path.is_file():
+            raise SystemExit("COPILOT_RUNTIME_SOURCE 指向的文件不存在: %s" % _s)
+        _runtime_bundle = _src_path.parent
 
 # ── 数据文件：把整个工具目录打进去 ──
 datas = []
@@ -57,8 +67,11 @@ if tools.exists():
 _copilot_datas, _copilot_binaries, _copilot_hiddenimports = collect_all("copilot")
 datas += list(_copilot_datas) + list(copy_metadata("github-copilot-sdk"))
 binaries = list(_copilot_binaries)
-if _runtime_path is not None:
-    binaries.append((str(_runtime_path), "runtime"))
+
+# Copilot runtime 完整目录（copilot.exe + dpapi.node + msalruntime.dll + runtime.node 等，
+# 缺一不可；对齐 nlp_worker 的 COPILOT_RUNTIME_BUNDLE 方式整体打包到 _internal/runtime/）
+if _runtime_bundle is not None:
+    datas.append((str(_runtime_bundle), "runtime"))
 
 hiddenimports = collect_submodules("codescan") + [
     # flawfinder 依赖 xml.sax.saxutils（标准库，需显式声明）
