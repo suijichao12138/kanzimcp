@@ -197,6 +197,15 @@ def default_config() -> dict:
             "open_browser": True,
             "top_n_files": 20,
         },
+        "ai_check": {
+            "enabled": False,
+            "max_concurrency": 2,
+            "batch_size": 8,
+            "retry_on_parse_fail": 1,
+            "confidence_threshold": "低",
+            "max_file_size_kb": 512,
+            "max_function_lines": 200,
+        },
     }
 
 

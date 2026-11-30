@@ -128,8 +128,32 @@ def cmd_init(args) -> int:
 # ============================================================ scan
 
 def cmd_scan(args) -> int:
+    # AI 审查范围清单生成（独立模式）
+    if getattr(args, "ai_gen_clauses", False):
+        from . import ai_review
+        p = ai_review.generate_clause_list()
+        doc = json.loads(p.read_text(encoding="utf-8"))
+        log = Log(total_steps=1)
+        log.ok("未覆盖条款清单已生成：%s（%d 条，待 AI 审查）"
+               % (p, doc.get("total", 0)))
+        return 0
+
     cfg_path = Path(args.config) if args.config else None
     cfg = load_config(cfg_path)
+
+    # --ai：从 ai_review.yaml 合并 ai_check + copilot 配置
+    if getattr(args, "ai", False):
+        from . import ai_review
+        ai_cfg = ai_review.load_ai_config(
+            getattr(args, "ai_config", None))
+        cfg["ai_check"] = ai_cfg.get("ai_check") or {
+            "enabled": True,
+            "max_concurrency": 2, "batch_size": 8,
+            "retry_on_parse_fail": 1, "confidence_threshold": "低",
+            "max_file_size_kb": 512, "max_function_lines": 200,
+        }
+        cfg["ai_check"]["enabled"] = True
+        cfg["copilot"] = ai_cfg.get("copilot")
 
     # 命令行参数覆盖配置
     if args.src:
@@ -442,6 +466,11 @@ def build_parser():
     s2.add_argument("--embed-sources", default="auto",
                     choices=["auto", "yes", "no"],
                     help="报告是否内嵌源码上下文（auto=超阈值自动放弃）")
+    s2.add_argument("--ai", action="store_true",
+                    help="启用 AI 语义审查（审查范围自动推导，见 data/ai_review_clauses.json）")
+    s2.add_argument("--ai-config", help="AI 审查配置文件（默认 config/ai_review.yaml）")
+    s2.add_argument("--ai-gen-clauses", action="store_true",
+                    help="仅重新生成未覆盖条款清单（data/ai_review_clauses.json）后退出")
     s2.set_defaults(func=cmd_scan)
 
     s3 = sub.add_parser("report", help="用已有结果重建 HTML")

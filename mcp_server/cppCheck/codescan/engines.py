@@ -492,7 +492,11 @@ ENGINES = {
 
 
 def run_all(src: Path, out_dir: Path, cfg: dict, log, stub_dir=None) -> list:
-    """按配置执行全部引擎，返回合并后的结果。"""
+    """按配置执行全部引擎，返回合并后的结果。
+
+    AI 语义审查不混入返回列表：结果写入 out_dir/ai_findings.json +
+    out_dir/ai_meta.json，由报告层单独呈现。
+    """
     out_dir.mkdir(parents=True, exist_ok=True)
     wanted = cfg["scan"].get("engines") or list(ENGINES)
     if cfg["scan"].get("clang_format_check") and "clang-format" not in wanted:
@@ -516,6 +520,26 @@ def run_all(src: Path, out_dir: Path, cfg: dict, log, stub_dir=None) -> list:
                 json.dump(rows, f, ensure_ascii=False, indent=1)
         except Exception as exc:
             log.err("%s 执行失败：%s" % (name, exc))
+
+    # AI 语义审查（按方案 v1.3：范围自动推导，不混入静态结果）
+    ai_check = cfg.get("ai_check") or {}
+    if ai_check.get("enabled"):
+        try:
+            from . import ai_review
+            result = ai_review.run_ai_review(src, out_dir, cfg, log)
+            meta = result.get("ai_meta") or {}
+            findings = result.get("ai_findings") or []
+            (out_dir / "ai_meta.json").write_text(
+                json.dumps(meta, ensure_ascii=False, indent=1),
+                encoding="utf-8")
+            (out_dir / "ai_findings.json").write_text(
+                json.dumps(findings, ensure_ascii=False, indent=1),
+                encoding="utf-8")
+            if not meta.get("ok"):
+                log.warn("AI 语义审查不可用：%s（已跳过，不影响静态结果）"
+                         % meta.get("reason", "未知原因"))
+        except Exception as exc:
+            log.warn("AI 语义审查异常：%s（已跳过）" % exc)
 
     # 全局去重
     seen = set()

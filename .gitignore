@@ -8,3 +8,8 @@ obj/
 bin/
 mcp_server/cppCheck/dist/
 mcp_server/cppCheck/build/
+
+# AI 审查自动生成的中间产物（每次 scan 重新生成）
+mcp_server/cppCheck/data/ai_review_clauses.json
+# AI 审查本地配置（可能含 token，敏感勿入库）
+mcp_server/cppCheck/config/ai_review.yaml

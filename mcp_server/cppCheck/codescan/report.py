@@ -79,12 +79,24 @@ TOOL_COLORS = {
 
 def build_report(src: Path, items: list, out_html: Path,
                  title="静态扫描报告", subtitle="", stats=None,
-                 embed_sources=True, max_embed_mb=30.0) -> Path:
+                 embed_sources=True, max_embed_mb=30.0,
+                 ai_meta=None, ai_findings=None) -> Path:
     """生成问题查看器 HTML。
 
-    embed_sources=False 或源码总量超过 max_embed_mb 时不内嵌源码，
-    报告体积会小很多，详情区改为提示到 IDE 查看。
+    ai_meta / ai_findings：AI 语义审查结果（单独分栏，标注需人工复核）。
+    缺省时尝试从 out_html 同级目录读取 ai_meta.json / ai_findings.json。
     """
+    if ai_meta is None and ai_findings is None:
+        _d = out_html.parent
+        try:
+            ai_meta = json.loads((_d / "ai_meta.json").read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            ai_meta = None
+        try:
+            ai_findings = json.loads((_d / "ai_findings.json").read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            ai_findings = []
+
     sources = _read_sources(src, max_embed_mb) if embed_sources else {}
 
     # 统一字段，补默认值
@@ -110,6 +122,10 @@ def build_report(src: Path, items: list, out_html: Path,
         "stats": stats or {},
         "generated": time.strftime("%Y-%m-%d %H:%M:%S"),
         "toolColors": TOOL_COLORS,
+        "ai": {
+            "meta": ai_meta or {},
+            "findings": ai_findings or [],
+        },
     }
     html_text = (_REPORT_TPL
                  .replace("__TITLE__", _esc(title))
@@ -216,6 +232,19 @@ _REPORT_TPL = r"""<!DOCTYPE html>
   .cb tr.hit{background:#fff7d6}
   .cb tr.hit .ln{color:#b45309;font-weight:700;background:#fef3c7}
   .empty{color:#9ca3af;text-align:center;padding:50px 20px}
+  #ai-sec{margin:18px auto;max-width:960px;padding:0 16px}
+  #ai-sec h2{font-size:15px;border-bottom:2px solid #f59e0b;padding-bottom:6px}
+  .ai-badge{background:#fff7ed;color:#c2410c;border:1px solid #fdba74;
+       border-radius:4px;padding:1px 6px;font-size:12px;margin-left:8px}
+  .ai-warn{background:#fef2f2;border:1px solid #fecaca;border-radius:6px;
+       padding:9px 11px;font-size:13px;color:#b91c1c;margin:10px 0}
+  .ai-ok{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:6px;
+       padding:9px 11px;font-size:13px;color:#166534;margin:10px 0}
+  #ai-tb{width:100%;border-collapse:collapse;margin-top:8px}
+  #ai-tb th{background:#fff7ed;font-size:12px;text-align:left;
+       padding:6px 9px;border:1px solid #fed7aa}
+  #ai-tb td{font-size:12px;padding:6px 9px;border:1px solid #f3f4f6;vertical-align:top}
+  #ai-tb td .ai-badge{font-size:11px;margin-left:0;margin-right:5px}
   .box{background:#fffbeb;border:1px solid #fde68a;border-radius:6px;
        padding:9px 11px;font-size:12px;color:#92400e;margin-bottom:12px;line-height:1.6}
   .hint{color:#9ca3af;font-size:12px;margin-top:7px}
@@ -250,6 +279,19 @@ _REPORT_TPL = r"""<!DOCTYPE html>
     <div class="empty">← 点击左侧任一条查看详情与源码</div>
   </div>
 </main>
+<!-- AI 语义审查分栏（独立呈现，不计入静态问题数） -->
+<section id="ai-sec" style="display:none">
+  <h2>AI 语义审查建议<span class="ai-badge">【AI 判定需人工复核】</span></h2>
+  <div id="ai-meta"></div>
+  <table id="ai-tb">
+    <thead><tr>
+      <th>位置</th><th>条款</th><th>级别</th>
+      <th>AI 判断</th><th>置信度</th>
+    </tr></thead>
+    <tbody></tbody>
+  </table>
+  <div id="ai-none" class="empty" style="display:none">没有 AI 建议</div>
+</section>
 <script>
 const D = __DATA__;
 const ITEMS = D.items, SRC = D.sources;
@@ -257,6 +299,38 @@ document.getElementById('t').textContent = D.title;
 document.getElementById('st').textContent =
   (D.subtitle ? D.subtitle + ' · ' : '') + '生成于 ' + D.generated +
   ' · 共 ' + ITEMS.length + ' 条';
+
+/* AI 语义审查分栏渲染 */
+(function(){
+  const ai = D.ai || {};
+  const meta = ai.meta || {};
+  const finds = ai.findings || [];
+  const sec = document.getElementById('ai-sec');
+  if (!meta.ok && !finds.length) return;   // 未启用/不可用：不显示分栏
+  sec.style.display = 'block';
+  const mt = document.getElementById('ai-meta');
+  if (!meta.ok) {
+    mt.innerHTML = '<div class="ai-warn">⚠️ AI 不可用（' +
+      (meta.reason || '未知原因') + '），已跳过，不影响静态结果</div>';
+  } else if (!finds.length) {
+    mt.innerHTML = '<div class="ai-ok">✅ AI 审查完成：未发现建议' +
+      (meta.clauses ? '（审查 ' + meta.clauses + ' 条未覆盖条款）' : '') + '</div>';
+  } else {
+    mt.innerHTML = '<div class="ai-ok">AI 审查完成：' + finds.length +
+      ' 条建议' + (meta.clauses ? '（审查 ' + meta.clauses + ' 条未覆盖条款）' : '') +
+      '，全部需人工复核</div>';
+    const tb = document.querySelector('#ai-tb tbody');
+    const badge = '<span class="ai-badge">【AI 判定需人工复核】</span>';
+    finds.forEach(f=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = '<td><code class="i">' + (f.file||'') + ':' + (f.line||'') +
+        '</code></td><td><code class="i">' + (f.clause||'') +
+        '</code></td><td>建议</td><td>' + badge + ' ' + (f.reason||'') +
+        '</td><td>' + (f.confidence||'') + '</td>';
+      tb.appendChild(tr);
+    });
+  }
+})();
 
 const SEVORD = {error:0,A:0,warning:1,L1:1,L2:2,high:2,performance:3,L4:3,style:4,portability:5,note:6};
 const TOOLS = [...new Set(ITEMS.map(x=>x.tool).filter(Boolean))].sort();
