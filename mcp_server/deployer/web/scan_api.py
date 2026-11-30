@@ -561,7 +561,7 @@ def _watch_build_and_copy(ctx, task_id: str) -> None:
 # ══════════════════════ 执行检查 ══════════════════════
 
 def start_scan(ctx, body: dict) -> tuple:
-    """POST /api/project/scan — 检查 / 重新检查。body: {id}"""
+    """POST /api/project/scan — 检查 / 重新检查。body: {id, ai_check}。"""
     pid = _safe_id((body or {}).get("id", ""))
     if not pid:
         return _err("工程 id 非法")
@@ -590,6 +590,14 @@ def start_scan(ctx, body: dict) -> tuple:
            "--project-name", meta.get("name", pid),
            "--no-open",
            "--embed-sources", "auto"]
+
+    # AI 语义审查：默认开启（配置在 data/tools/cppCheck/config/ai_review.yaml）
+    # body.ai_check 或工程 meta 可设 false 关闭
+    ai_on = (body or {}).get("ai_check", True)
+    if isinstance(ai_on, str):
+        ai_on = ai_on.lower() not in ("0", "false", "no", "off")
+    if ai_on and meta.get("ai_check", True):
+        cmd += ["--ai"]
 
     meta["status"] = "scanning"
     meta["error"] = ""

@@ -526,18 +526,29 @@ def run_all(src: Path, out_dir: Path, cfg: dict, log, stub_dir=None) -> list:
     if ai_check.get("enabled"):
         try:
             from . import ai_review
-            result = ai_review.run_ai_review(src, out_dir, cfg, log)
-            meta = result.get("ai_meta") or {}
-            findings = result.get("ai_findings") or []
-            (out_dir / "ai_meta.json").write_text(
-                json.dumps(meta, ensure_ascii=False, indent=1),
-                encoding="utf-8")
-            (out_dir / "ai_findings.json").write_text(
-                json.dumps(findings, ensure_ascii=False, indent=1),
-                encoding="utf-8")
-            if not meta.get("ok"):
-                log.warn("AI 语义审查不可用：%s（已跳过，不影响静态结果）"
-                         % meta.get("reason", "未知原因"))
+            log.info("AI 语义审查启动（范围自动推导，仅审未覆盖条款）...")
+            # SDK 预检：不可用提前提示原因，避免无输出干等
+            sdk = ai_review.probe_sdk()
+            if not sdk.get("ok"):
+                log.warn("AI SDK 预检失败：%s" % sdk.get("reason", "未知"))
+                (out_dir / "ai_meta.json").write_text(
+                    json.dumps(sdk, ensure_ascii=False, indent=1),
+                    encoding="utf-8")
+                (out_dir / "ai_findings.json").write_text(
+                    "[]", encoding="utf-8")
+            else:
+                result = ai_review.run_ai_review(src, out_dir, cfg, log)
+                meta = result.get("ai_meta") or {}
+                findings = result.get("ai_findings") or []
+                (out_dir / "ai_meta.json").write_text(
+                    json.dumps(meta, ensure_ascii=False, indent=1),
+                    encoding="utf-8")
+                (out_dir / "ai_findings.json").write_text(
+                    json.dumps(findings, ensure_ascii=False, indent=1),
+                    encoding="utf-8")
+                if not meta.get("ok"):
+                    log.warn("AI 语义审查不可用：%s（已跳过，不影响静态结果）"
+                             % meta.get("reason", "未知原因"))
         except Exception as exc:
             log.warn("AI 语义审查异常：%s（已跳过）" % exc)
 

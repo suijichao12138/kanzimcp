@@ -963,6 +963,7 @@ async function loadProjects() {
     const [txt, cls] = STATUS[p.status] || ['未知', 'pill'];
     const ops = [];
     ops.push(`<button class="btn btn-sm" onclick="uploadProjectModal('${p.id}','${escAttr(p.name)}')">上传代码</button>`);
+    ops.push(`<label class="ai-check" title="AI 语义审查（审未覆盖条款）"><input type="checkbox" id="ai-${p.id}" checked>AI</label>`);
     if (p.has_code) {
       if (p.has_report) {
         ops.push(`<button class="btn btn-sm" onclick="openReport('${p.id}','report.html')">打开报告</button>`);
@@ -1038,7 +1039,8 @@ function uploadProjectModal(id, name) {
 
 /** 执行检查（含重新检查）。 */
 async function runProjectScan(id) {
-  const r = await call('POST', '/api/project/scan', { id });
+  const aiOn = !document.getElementById(`ai-${id}`) || document.getElementById(`ai-${id}`).checked;
+  const r = await call('POST', '/api/project/scan', { id, ai_check: aiOn });
   if (!r.ok) return toast(r.error || '启动检查失败', 'err');
   watchScanTask(r.data.task_id);
 }
@@ -1049,7 +1051,8 @@ function rescanProject(id) {
     html: '<p>用当前代码再检查一次？<br><span class="muted">会覆盖已有报告。</span></p>',
     okText: '开始',
     onOk: async () => {
-      const r = await call('POST', '/api/project/scan', { id });
+      const aiOn = !document.getElementById(`ai-${id}`) || document.getElementById(`ai-${id}`).checked;
+      const r = await call('POST', '/api/project/scan', { id, ai_check: aiOn });
       if (!r.ok) return toast(r.error || '启动失败', 'err');
       watchScanTask(r.data.task_id);
     },

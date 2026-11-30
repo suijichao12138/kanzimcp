@@ -337,6 +337,14 @@ def sdk_available() -> bool:
     return HAS_SDK
 
 
+def _client_runtime_path():
+    """打包态返回内置 runtime 路径；源码态返回 None（SDK 自带/系统路径）。"""
+    if getattr(sys, "frozen", False):
+        runtime = Path(getattr(sys, "_MEIPASS", "")) / "runtime" / "copilot.exe"
+        return runtime if runtime.is_file() else None
+    return None
+
+
 def _client_kwargs(cfg: dict) -> dict:
     """构造 CopilotClient 参数。打包态自动带上内置 copilot.exe runtime。"""
     cop = cfg["copilot"]
@@ -348,15 +356,14 @@ def _client_kwargs(cfg: dict) -> dict:
         "log_level": "warning",
     }
     # 打包态（PyInstaller）：runtime 在 sys._MEIPASS/runtime/copilot.exe
-    if getattr(sys, "frozen", False):
-        runtime = Path(getattr(sys, "_MEIPASS", "")) / "runtime" / "copilot.exe"
-        if runtime.is_file():
-            try:
-                from copilot import RuntimeConnection
-                kwargs["connection"] = RuntimeConnection.for_stdio(
-                    path=str(runtime))
-            except Exception:
-                pass
+    runtime = _client_runtime_path()
+    if runtime is not None:
+        try:
+            from copilot import RuntimeConnection
+            kwargs["connection"] = RuntimeConnection.for_stdio(
+                path=str(runtime))
+        except Exception:
+            pass
     return kwargs
 
 
@@ -438,6 +445,10 @@ def run_ai_review(src, out_dir, cfg, log, spec=None) -> dict:
                             "reason": "未安装 github-copilot-sdk"},
                 "ai_findings": []}
 
+    # 0. 详细环境信息（便于排查）
+    log.info("AI SDK 可用；runtime: %s"
+             % (str(_client_runtime_path()) or "未指定（SDK 自带）"))
+
     # 1. 自动生成审查范围
     try:
         clauses = generate_clause_list() and load_clauses()
@@ -447,6 +458,8 @@ def run_ai_review(src, out_dir, cfg, log, spec=None) -> dict:
     if not clauses:
         return {"ai_meta": {"ok": True, "reason": "无未覆盖条款（全部已覆盖）"},
                 "ai_findings": []}
+    log.info("AI 审查范围：%d 条未覆盖条款（来自 spec_coverage.json grade=C）"
+             % len(clauses))
 
     # 2. 切分代码
     units = split_units(Path(src), cfg)

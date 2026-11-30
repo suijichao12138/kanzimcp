@@ -172,6 +172,14 @@ def cmd_scan(args) -> int:
     log = Log(total_steps=5)
     t0 = time.time()
 
+    # AI 语义审查状态（--ai 启用时明确提示，便于排查）
+    if cfg.get("ai_check", {}).get("enabled"):
+        from . import ai_review
+        _model = (cfg.get("copilot") or {}).get("model") or {}
+        _name = _model.get("name") or "默认"
+        _sdk = "可用" if ai_review.sdk_available() else "不可用（未安装 github-copilot-sdk）"
+        log.info("AI 语义审查已启用：模型=%s，SDK %s" % (_name, _sdk))
+
     # ---- 1. 环境 ----
     # 只校验本次实际要用的引擎：指定 --engines custom 时不该要求 cppcheck。
     # 引擎名到工具名的映射（自定义规则是内置的，不需要外部工具）
