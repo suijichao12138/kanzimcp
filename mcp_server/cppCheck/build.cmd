@@ -83,11 +83,11 @@ if exist "%RUNTIME_EXE%" (
 )
 
 echo [2.5/6] 安装 GitHub Copilot SDK...
-"%PYEXE%" -m pip install "github-copilot-sdk^>=1.0.11^,^<1.1"
+"%PYEXE%" -m pip install -r "%~dp0requirements-ai.txt"
 if errorlevel 1 (
     echo   [警告] Copilot SDK 安装失败
     echo   该警告只影响 --ai 功能（AI 语义审查），不影响其他静态检查
-    echo   可稍后手动执行："%PYEXE%" -m pip install github-copilot-sdk
+    echo   可稍后手动执行："%PYEXE%" -m pip install -r "%~dp0requirements-ai.txt"
 )
 
 echo         下载内置 Copilot runtime (copilot.exe)...
