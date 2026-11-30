@@ -68,7 +68,7 @@ _DEFAULTS = {
         "github_token": None,
         "working_directory": ".",
         "base_directory": "./.copilot-data",
-        "response_timeout_seconds": 600,
+        "response_timeout_seconds": 300,
         "max_idle_seconds": 300,
         "resume_failure": "error",
         "configuration_change": "error",
@@ -98,7 +98,7 @@ _DEFAULTS = {
     },
     "ai_check": {
         "enabled": False,
-        "max_concurrency": 2,
+        "max_concurrency": 3,
         "batch_size": 8,
         "retry_on_parse_fail": 1,
         "confidence_threshold": "低",
@@ -432,7 +432,7 @@ async def _run_one_batch(client, session_kwargs, prompt: str) -> str:
     session.on(on_event)
     await session.send(prompt)
     # 等待结果：轮询 last 直到非空或超时
-    timeout = session_kwargs.get("response_timeout_seconds", 600)
+    timeout = session_kwargs.get("response_timeout_seconds", 300)
     t0 = time.time()
     while time.time() - t0 < timeout:
         if last["text"]:
@@ -440,6 +440,8 @@ async def _run_one_batch(client, session_kwargs, prompt: str) -> str:
         await asyncio.sleep(1)
     with suppress(Exception):
         await session.disconnect()
+    if not last["text"]:
+        log.warn("AI 批次响应超时（%ds），返回空结果" % timeout)
     return last["text"]
 
 
@@ -489,7 +491,7 @@ def run_ai_review(src, out_dir, cfg, log, spec=None) -> dict:
 
     # 3. 分批 + 并发
     batch_size = ai_cfg.get("batch_size", 8)
-    concurrency = ai_cfg.get("max_concurrency", 2)
+    concurrency = ai_cfg.get("max_concurrency", 3)
     batches = [units[i:i + batch_size]
                for i in range(0, len(units), batch_size)]
     log.info("AI 审查：%d 条未覆盖条款，%d 个函数单元，%d 批（并发 %d）"
@@ -530,13 +532,20 @@ def run_ai_review(src, out_dir, cfg, log, spec=None) -> dict:
         await client.start()
         sem = asyncio.Semaphore(concurrency)
 
-        async def _work(batch):
+        async def _work(idx, batch):
             async with sem:
+                t0b = time.time()
                 prompt = build_batch_prompt(clauses, batch)
                 text = await _run_one_batch(client, session_kwargs, prompt)
-                return parse_response(text)
+                findings = parse_response(text)
+                # 每批完成即打进度日志（避免长时间无输出像卡死）
+                log.info("AI 审查批次 %d/%d 完成：%d 条初步建议（耗时 %.0fs）"
+                         % (idx + 1, len(batches), len(findings),
+                            time.time() - t0b))
+                return findings
 
-        results = await asyncio.gather(*[_work(b) for b in batches])
+        results = await asyncio.gather(
+            *[_work(i, b) for i, b in enumerate(batches)])
         with suppress(Exception):
             await client.stop()
         return [f for r in results for f in r]
