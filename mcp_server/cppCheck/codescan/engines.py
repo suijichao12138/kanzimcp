@@ -467,8 +467,9 @@ def run_clang_format(src: Path, out_dir: Path, cfg: dict, log,
 
 def run_custom(src: Path, out_dir: Path, cfg: dict, log) -> list:
     from . import rules
+    from . import rules_extra
     log.info("自定义规则检查（命名/注释/文件结构等）...")
-    rows = rules.scan(src, log)
+    rows = rules.scan(src, log) + rules_extra.scan(src, log)
     out = []
     for x in rows:
         out.append(_mk(x["file"], x["line"],
