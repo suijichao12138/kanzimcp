@@ -34,24 +34,37 @@ copilot:
     output_directory: ./.copilot-data/session-state/{session_id}/files
 
   # ── 模型（核心可配置项）──
-  # model.name 必须是 --list-models 输出的模型 ID，不能是显示名
+  # 两种模式二选一：
+  #   A. GitHub Copilot（默认）：use_logged_in_user=true（需先登录 copilot.exe login）
+  #      或 github_token 填 GitHub PAT；model.name 填 GitHub 模型 ID
+  #   B. BYOK 自备模型（推荐，不需 GitHub）：provider 填 type/base_url/api_key，
+  #      model.name 填你自己的模型 ID（如 deepseek-v4.1-flash / gpt-4o）
   model:
-    name: ""                    # 留空则用默认（claude-sonnet-4-20250514）
+    name: ""                    # 留空则用默认；BYOK 时填你自己的模型 ID
     reasoning_effort: medium    # low / medium / high / xhigh / max
     provider:
       type: github              # github（默认）/ openai / azure / anthropic
-      # BYOK 示例（全部字段可直接写）：
-      # base_url: https://oneapi.example.com/v1
-      # api_key: "sk-xxx"
-      # wire_api: responses      # completions / responses
+      # ── BYOK 示例（openai 兼容 API，如 deepseek/oneapi）──
+      # type: openai
+      # base_url: https://api.deepseek.com/v1
+      # api_key: "sk-你的key"
+      # wire_api: completions    # completions（openai 兼容）/ responses
       # transport: http          # http / websockets
-      # headers:
-      #   X-Custom: "value"
+      # ── BYOK 示例（anthropic 直连）──
+      # type: anthropic
+      # base_url: https://api.anthropic.com/v1
+      # api_key: "sk-ant-你的key"
+      # ── BYOK 示例（azure openai）──
+      # type: azure
+      # base_url: https://xxx.openai.azure.com/openai
+      # api_key: "azure-key"
+      # azure_api_version: "2024-02-15-preview"
+      # ── BYOK 高级字段（可选）──
+      # headers: {}
       # model_id: "gpt-4o"       # 线模型 ID
       # wire_model: "gpt-4o"
       # max_prompt_tokens: 32000
       # max_output_tokens: 8000
-      # azure_api_version: "2024-02-15-preview"
 
   # ── 提示词（可配置，覆盖内置默认）──
   agent:

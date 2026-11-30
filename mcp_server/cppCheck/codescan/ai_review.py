@@ -368,19 +368,39 @@ def _client_kwargs(cfg: dict) -> dict:
 
 
 def probe_sdk() -> dict:
-    """轻量探测：SDK 可导入 + list_models 成功。返回 {ok, reason}。"""
+    """轻量探测：SDK 可导入 + 认证配置有效。返回 {ok, reason}。
+
+    - GitHub 模式（use_logged_in_user / github_token）：
+      调 list_models 验证登录态
+    - BYOK 模式（provider.type=openai/azure/anthropic）：
+      跳过 list_models（那是 GitHub 专属），直接验证配置有 base_url/api_key
+    """
     if not HAS_SDK:
         return {"ok": False,
                 "reason": "未安装 github-copilot-sdk（部署机需 pip install）"}
     try:
         cfg = load_ai_config()
-        client = CopilotClient(**_client_kwargs(cfg))
-        # 同步探测：SDK 的 list_models 在非 async 环境较难调，
-        # 这里用事件循环包一层
-        models = asyncio.run(_list_models(client))
-        if not models:
-            return {"ok": False, "reason": "list_models 返回空（可能未登录）"}
-        return {"ok": True, "reason": "", "models": len(models)}
+        prov = cfg["copilot"]["model"].get("provider") or {}
+        ptype = prov.get("type", "github")
+        if ptype == "github":
+            if not (cfg["copilot"].get("use_logged_in_user")
+                    or cfg["copilot"].get("github_token")):
+                return {"ok": False,
+                        "reason": "GitHub 模式需要 use_logged_in_user=true 或 github_token"}
+            client = CopilotClient(**_client_kwargs(cfg))
+            models = asyncio.run(_list_models(client))
+            if not models:
+                return {"ok": False,
+                        "reason": "list_models 返回空（未登录或 token 无效）"}
+            return {"ok": True, "reason": "", "models": len(models)}
+        # BYOK：校验必填字段
+        if not prov.get("base_url"):
+            return {"ok": False,
+                    "reason": "provider.base_url 缺失（BYOK 必需）"}
+        if not (prov.get("api_key") or prov.get("bearer_token")):
+            return {"ok": False,
+                    "reason": "provider.api_key/bearer_token 缺失（BYOK 必需）"}
+        return {"ok": True, "reason": "", "mode": ptype}
     except Exception as exc:
         return {"ok": False, "reason": str(exc)[:200]}
 
@@ -491,7 +511,19 @@ def run_ai_review(src, out_dir, cfg, log, spec=None) -> dict:
         session_kwargs["reasoning_effort"] = cop["model"]["reasoning_effort"]
     prov = cop["model"].get("provider") or {}
     if prov.get("type") != "github":
-        session_kwargs["provider"] = prov
+        # BYOK：对齐 nlp_worker 的 to_sdk()，只传非空字段
+        sdk_prov = {"type": prov["type"], "base_url": prov["base_url"]}
+        for k in ("api_key", "bearer_token", "wire_api", "transport",
+                  "model_id", "wire_model", "max_prompt_tokens",
+                  "max_output_tokens"):
+            v = prov.get(k)
+            if v:
+                sdk_prov[k] = v
+        if prov.get("headers"):
+            sdk_prov["headers"] = prov["headers"]
+        if prov.get("azure_api_version"):
+            sdk_prov["azure"] = {"api_version": prov["azure_api_version"]}
+        session_kwargs["provider"] = sdk_prov
 
     async def _run():
         client = CopilotClient(**client_kwargs)
