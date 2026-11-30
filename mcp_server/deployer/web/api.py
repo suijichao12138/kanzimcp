@@ -683,9 +683,15 @@ def artifact_build(ctx, body: dict) -> tuple:
         task.update("copy", "复制产物…", 90)
         d = _artifact_dir(ctx, name)
         try:
-            dst = d / produced.name
             import shutil as _sh
-            _sh.copy2(produced, dst)
+            if produced.is_dir():
+                # onedir 目录产物：整目录拷贝
+                target = d / produced.name
+                if target.exists():
+                    _sh.rmtree(target, ignore_errors=True)
+                _sh.copytree(produced, target)
+            else:
+                _sh.copy2(produced, d / produced.name)
         except Exception as e:                              # noqa: BLE001
             task.done(False, f"复制产物失败: {e}")
             return

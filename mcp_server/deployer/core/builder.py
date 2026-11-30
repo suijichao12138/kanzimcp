@@ -226,6 +226,19 @@ def _build_script(name, spec, workdir: Path, output, report) -> tuple[bool, str,
         return False, f"{name} 编译异常: {e}", None
     if proc.returncode != 0:
         return False, f"{name} 编译脚本失败: " + " | ".join(tail[-5:]), None
-    if not output or not output.exists():
-        return False, f"{name} 编译完成但找不到产物: {output}", None
-    return True, f"{name} 编译成功", output
+    # 产物兼容检查（onedir 目录 / 单文件都能识别）：
+    #   1) output 存在（目录或文件）→ 直接返回
+    #   2) output 是单文件路径但实际产物是目录（如 dist/cppCheck.exe vs dist/cppCheck/）
+    #   3) output 目录内找 <name>.exe
+    found = output
+    if found is None or not found.exists():
+        if output is not None:
+            dir_form = workdir / output_rel  # 目录形态
+            file_form = Path(str(output) + ".exe")  # 单文件形态
+            for cand in (dir_form, file_form):
+                if cand.exists():
+                    found = cand
+                    break
+        if found is None or not found.exists():
+            return False, f"{name} 编译完成但找不到产物: {output}", None
+    return True, f"{name} 编译成功", found
