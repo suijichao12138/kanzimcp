@@ -3,7 +3,7 @@ rem ============================================================================
 rem  cppCheck 编译脚本
 rem
 rem  作用：检查环境 → 下载/校验检查工具 → PyInstaller 打包单文件 exe
-rem  产物：dist\cppCheck.exe（自带全部检查工具，可脱离源码独立运行）
+rem  产物：dist\cppCheck\ 目录（onedir，含 _internal；Copilot runtime 外置不打包进 exe）
 rem
 rem  用法：build.cmd                正常编译
 rem        build.cmd --skip-deps    跳过工具下载（已下载过时加速）
@@ -57,18 +57,52 @@ if /i "%~1"=="--skip-deps" (
     goto :check_pyinstaller
 )
 
-"%PYEXE%" -m codescan setup
+
+rem ---------- [2.5/6] 准备 Copilot SDK / runtime（对齐 nlp_worker，外置不打包进 exe） ----------
+if /i "%~1"=="--skip-deps" (
+    echo         跳过（--skip-deps）
+    goto :check_pyinstaller
+)
+
+rem runtime 缓存目录：已有则复用，不重复下载
+set "RUNTIME_DIR=%CD%\tools\_internal\runtime"
+set "RUNTIME_EXE=%RUNTIME_DIR%\copilot.exe"
+if exist "%RUNTIME_EXE%" (
+    echo         runtime 已存在，跳过下载：%RUNTIME_EXE%
+    goto :check_pyinstaller
+)
+
+echo [2.5/6] 安装 GitHub Copilot SDK...
+"%PYEXE%" -m pip install "github-copilot-sdk>=1.0.11,<1.1"
 if errorlevel 1 (
-    echo.
-    echo   [错误] 工具准备失败
-    echo   可手工下载 cppcheck 解压到 tools\cppcheck\
-    echo      https://github.com/danmar/cppcheck/releases/tag/v2.22.0
-    echo   注意：需把 cppcheckcore.dll 复制一份改名为 cppcheck-core.dll
-    exit /b 1
+    echo   [警告] Copilot SDK 安装失败
+    echo   该警告只影响 --ai 功能（AI 语义审查），不影响其他静态检查
+    echo   可稍后手动执行："%PYEXE%" -m pip install github-copilot-sdk
+)
+
+echo         下载内置 Copilot runtime (copilot.exe)...
+"%PYEXE%" -m copilot download-runtime
+if errorlevel 1 (
+    echo   [警告] runtime 下载失败（可能内网无法访问外网）
+    echo   解决办法1：手动执行 "%PYEXE%" -m copilot download-runtime
+    echo   解决办法2：设置 COPILOT_RUNTIME_SOURCE=已下载的 copilot.exe 路径后重新构建
+    goto :check_pyinstaller
+)
+
+rem 把下载的 runtime 复制到缓存目录（构建时打包装载）
+if not exist "%RUNTIME_DIR%" mkdir "%RUNTIME_DIR%"
+if defined COPILOT_RUNTIME_SOURCE (
+    copy /y "%COPILOT_RUNTIME_SOURCE%" "%RUNTIME_EXE%" >nul
+) else (
+    rem SDK 下载的 runtime 默认位置：尝试从 pip 包缓存找
+    for /f "delims=" %%P in ('"%PYEXE%" -c "import copilot,os;print(os.path.dirname(copilot.__file__))"'^) do set "COPILOT_PKG=%%P"
+    if exist "%COPILOT_PKG%\runtime\copilot.exe" (
+        copy /y "%COPILOT_PKG%\runtime\copilot.exe" "%RUNTIME_EXE%" >nul
+    )
 )
 
 :check_pyinstaller
-echo.
+
 echo [3/6] 检查 PyInstaller...
 "%PYEXE%" -m PyInstaller --version >nul 2>&1
 if errorlevel 1 (
@@ -101,8 +135,8 @@ if errorlevel 1 (
     exit /b 1
 )
 
-if not exist "dist\cppCheck.exe" (
-    echo   [错误] 未生成 dist\cppCheck.exe
+if not exist "dist\cppCheck\cppCheck.exe" (
+    echo   [错误] 未生成 dist\cppCheck\cppCheck.exe
     exit /b 1
 )
 
@@ -110,17 +144,17 @@ rem ---------- [6/6] 验证产物 ----------
 echo.
 echo [6/6] 验证产物...
 
-for %%F in ("dist\cppCheck.exe") do set "SIZE=%%~zF"
+for %%F in ("dist\cppCheck\cppCheck.exe") do set "SIZE=%%~zF"
 set /a SIZEMB=%SIZE%/1048576
 echo         体积: %SIZEMB% MB
 
 rem 跑一次 --version 确认 exe 能启动（会解压内部资源）
 echo         启动测试...
-dist\cppCheck.exe --version >nul 2>&1
+dist\cppCheck\cppCheck.exe --version >nul 2>&1
 if errorlevel 1 (
     echo.
     echo   [错误] exe 启动失败，可能缺依赖或打包不完整
-    echo   可手工运行查看详细报错:  dist\cppCheck.exe --version
+    echo   可手工运行查看详细报错:  dist\cppCheck\cppCheck.exe --version
     exit /b 1
 )
 echo         [OK] 启动正常
@@ -131,7 +165,7 @@ set "ST=%TEMP%\cppcheck_selftest"
 if exist "%ST%" rmdir /s /q "%ST%"
 mkdir "%ST%\src" >nul 2>&1
 > "%ST%\src\t.cpp" echo int f(){ int a[2]; a[5]=1; return 0; }
-dist\cppCheck.exe scan --src "%ST%\src" --out "%ST%\out" --engines cppcheck --no-open >nul 2>&1
+dist\cppCheck\cppCheck.exe scan --src "%ST%\src" --out "%ST%\out" --engines cppcheck --no-open >nul 2>&1
 if exist "%ST%\out\report.html" (
     echo         [OK] 自检扫描通过
     rmdir /s /q "%ST%"
@@ -144,10 +178,10 @@ echo ===========================================================================
 echo   编译完成
 echo ============================================================================
 echo.
-echo   产物: %CD%\dist\cppCheck.exe  (%SIZEMB% MB)
+echo   产物: %CD%\dist\cppCheck\cppCheck.exe  (%SIZEMB% MB，onedir 目录含 _internal)
 echo.
 echo   部署方式：
-echo     1. 把 dist\cppCheck.exe 复制到 deployer 的 data\tools\ 目录
+echo     1. 把整个 dist\cppCheck\ 目录复制到 deployer 的 data\tools\ 目录
 echo     2. deployer 网页「代码检查」页会自动检测到工具就绪
 echo.
 echo   命令行用法：
@@ -155,7 +189,6 @@ echo     cppCheck.exe scan --src ^<源码目录^> --out ^<输出目录^> --no-open
 echo.
 endlocal
 exit /b 0
-
 
 :find_python
 for /f "delims=" %%I in ('where python 2^>nul') do (

@@ -107,7 +107,7 @@ DEFAULT_CONFIG = {
             "build_type": "script",
             "cwd": "mcp_server/cppCheck",
             "script": "build.cmd",
-            "output": "dist/cppCheck.exe",
+            "output": "dist/cppCheck",
             "timeout_s": 1800,
         },
     },

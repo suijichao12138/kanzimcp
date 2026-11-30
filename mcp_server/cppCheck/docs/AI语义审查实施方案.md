@@ -1,6 +1,8 @@
 # cppCheck AI 语义审查方案（第 4 期）
 
-> 版本：v1.3　日期：2026-11-30　状态：**方案设计稿（不含任何代码改动）**
+> 版本：v1.4　日期：2026-11-30　状态：**已实施（第 4 期首版落地）**
+>
+> **v1.4 修订：打包方式对齐 nlp_worker portable 结构——onedir 打包，Copilot SDK 与 runtime 外置在 _internal/，部署时整个目录拷贝，不打包进 exe 本体。**
 >
 > **v1.3 修订：AI 审查范围不设配置项，改为自动生成「未覆盖条款清单」文件喂给 AI——工具从 spec_coverage.json 推导 grade=C 的条款，永远只审未覆盖部分。**
 >
@@ -540,9 +542,11 @@ AI 建议：7 条【需人工复核】
 
 | 项 | 要求 |
 |---|---|
-| Python 包 | `github-copilot-sdk>=1.0.11,<1.1`（其余依赖已在） |
+| Python 包 | `github-copilot-sdk>=1.0.11,<1.1`（构建机 pip 安装，打包进 `_internal/`） |
 | 本机 CLI | 安装 GitHub Copilot CLI 并登录（`login_copilot.cmd`） |
-| 打包 | PyInstaller 带 Copilot runtime（`bundled_runtime_path()`） |
+| 打包 | **onedir（对齐 nlp_worker）**：`dist/cppCheck/` 目录，runtime 在 `_internal/runtime/copilot.exe` |
+| runtime 获取 | build.cmd 自动 `python -m copilot download-runtime`；已存在（`tools/_internal/runtime/copilot.exe`）则跳过；可 `COPILOT_RUNTIME_SOURCE` 指定 |
+| 部署 | **整个 `dist/cppCheck/` 目录**拷贝到 `data/tools/cppCheck/`（不再是单文件） |
 | 运行时目录 | `.copilot-data/` 存 session 状态（可写） |
 | 配置文件 | `config/ai_review.yaml`（模型/provider/审查参数） |
 | 敏感信息 | 直接写 `ai_review.yaml`（`github_token`/`api_key`），见 4.6 安全提示 |

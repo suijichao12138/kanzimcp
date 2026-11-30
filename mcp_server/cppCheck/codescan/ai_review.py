@@ -316,6 +316,29 @@ def sdk_available() -> bool:
     return HAS_SDK
 
 
+def _client_kwargs(cfg: dict) -> dict:
+    """构造 CopilotClient 参数。打包态自动带上内置 copilot.exe runtime。"""
+    cop = cfg["copilot"]
+    kwargs = {
+        "working_directory": cop["working_directory"],
+        "github_token": cop["github_token"],
+        "use_logged_in_user": cop["use_logged_in_user"],
+        "base_directory": cop["base_directory"],
+        "log_level": "warning",
+    }
+    # 打包态（PyInstaller）：runtime 在 sys._MEIPASS/runtime/copilot.exe
+    if getattr(sys, "frozen", False):
+        runtime = Path(getattr(sys, "_MEIPASS", "")) / "runtime" / "copilot.exe"
+        if runtime.is_file():
+            try:
+                from copilot import RuntimeConnection
+                kwargs["connection"] = RuntimeConnection.for_stdio(
+                    path=str(runtime))
+            except Exception:
+                pass
+    return kwargs
+
+
 def probe_sdk() -> dict:
     """轻量探测：SDK 可导入 + list_models 成功。返回 {ok, reason}。"""
     if not HAS_SDK:
@@ -323,13 +346,7 @@ def probe_sdk() -> dict:
                 "reason": "未安装 github-copilot-sdk（部署机需 pip install）"}
     try:
         cfg = load_ai_config()
-        client = CopilotClient(
-            working_directory=cfg["copilot"]["working_directory"],
-            github_token=cfg["copilot"]["github_token"],
-            use_logged_in_user=cfg["copilot"]["use_logged_in_user"],
-            base_directory=cfg["copilot"]["base_directory"],
-            log_level="warning",
-        )
+        client = CopilotClient(**_client_kwargs(cfg))
         # 同步探测：SDK 的 list_models 在非 async 环境较难调，
         # 这里用事件循环包一层
         models = asyncio.run(_list_models(client))
@@ -425,13 +442,7 @@ def run_ai_review(src, out_dir, cfg, log, spec=None) -> dict:
              % (len(clauses), len(units), len(batches), concurrency))
 
     cop = cfg["copilot"]
-    client_kwargs = {
-        "working_directory": cop["working_directory"],
-        "github_token": cop["github_token"],
-        "use_logged_in_user": cop["use_logged_in_user"],
-        "base_directory": cop["base_directory"],
-        "log_level": "warning",
-    }
+    client_kwargs = _client_kwargs(cfg)
     session_kwargs = {
         "model": cop["model"]["name"] or "claude-sonnet-4-20250514",
         "working_directory": cop["working_directory"],

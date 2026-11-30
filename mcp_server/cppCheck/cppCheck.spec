@@ -1,21 +1,41 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""cppCheck.spec — PyInstaller 单文件打包配置
+"""cppCheck.spec — PyInstaller onedir 打包配置（对齐 nlp_worker portable 结构）
 
-产物：dist/cppCheck.exe（--onefile）
+产物：dist/cppCheck/ 目录（onedir，与 nlp_worker 一致）：
+    dist/cppCheck/
+        cppCheck.exe
+        _internal/                 ← SDK 包 + 数据 + runtime
+            runtime/copilot.exe    ← Copilot CLI runtime（外置，不塞进 exe 本体）
+            config/  data/  tools/
 
 打包要点：
-  1. config/ data/ tools/ 全部塞进 exe（--add-data），运行时解压到 sys._MEIPASS
-  2. codescan 是包，需要 collect_submodules 保证全部子模块被收集
-  3. tools/ 里的第三方工具（cppcheck、flawfinder 等）是数据文件，不是 Python 模块
-  4. 排除无关的大库，避免 exe 无谓变大
+  1. onedir 模式：exe 本体小，SDK/数据/runtime 都在 _internal/，部署时整个目录拷贝
+  2. config/ data/ tools/ 进 _internal/（--add-data）
+  3. Copilot runtime（copilot.exe）通过 binaries 进 _internal/runtime/
+  4. github-copilot-sdk Python 包进 _internal/（collect_all）
 """
 import os
 import sys
 from pathlib import Path
 
-from PyInstaller.utils.hooks import collect_submodules
+from PyInstaller.utils.hooks import collect_submodules, collect_all, copy_metadata
 
 BASE = Path(SPECPATH).resolve()
+
+# Copilot runtime（copilot.exe）：
+#   1) 优先用 build.cmd 缓存的 tools/_internal/runtime/copilot.exe（存在则不重新下载）
+#   2) 其次用环境变量 COPILOT_RUNTIME_SOURCE 指向的已下载 copilot.exe
+# 均不存在时跳过（--ai 功能不可用，不影响其他静态检查）。
+import os as _os
+_runtime_path = BASE / "tools" / "_internal" / "runtime" / "copilot.exe"
+if not _runtime_path.is_file():
+    _src = _os.environ.get("COPILOT_RUNTIME_SOURCE", "")
+    if _src:
+        _runtime_path = Path(_src)
+        if not _runtime_path.is_file():
+            raise SystemExit("COPILOT_RUNTIME_SOURCE 指向的文件不存在: %s" % _src)
+    else:
+        _runtime_path = None
 
 # ── 数据文件：把整个工具目录打进去 ──
 datas = []
@@ -30,6 +50,13 @@ tools = BASE / "tools"
 if tools.exists():
     datas.append((str(tools), "tools"))
 
+# Copilot SDK 打包（存在时）
+_copilot_datas, _copilot_binaries, _copilot_hiddenimports = collect_all("copilot")
+datas += list(_copilot_datas) + list(copy_metadata("github-copilot-sdk"))
+binaries = list(_copilot_binaries)
+if _runtime_path is not None:
+    binaries.append((str(_runtime_path), "runtime"))
+
 hiddenimports = collect_submodules("codescan") + [
     # flawfinder 依赖 xml.sax.saxutils（标准库，需显式声明）
     "xml", "xml.sax", "xml.sax.saxutils",
@@ -37,12 +64,12 @@ hiddenimports = collect_submodules("codescan") + [
     "lizard", "lizard_core", "lizard_core.cli", "lizard_ext", "lizard_languages",
     "pygments", "pygments.lexers", "pygments.styles",
     "json", "zipfile", "hashlib", "subprocess", "csv", "io",
-]
+] + list(_copilot_hiddenimports) + ["pydantic_core._pydantic_core", "yaml._yaml"]
 
 a = Analysis(
     [str(BASE / "run.py")],
     pathex=[str(BASE), str(BASE / "tools" / "pylibs")],
-    binaries=[],
+    binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,
     hookspath=[],
@@ -63,9 +90,8 @@ pyz = PYZ(a.pure)
 exe = EXE(
     pyz,
     a.scripts,
-    a.binaries,
-    a.datas,
     [],
+    exclude_binaries=True,
     name="cppCheck",
     debug=False,
     bootloader_ignore_signals=False,
@@ -80,4 +106,14 @@ exe = EXE(
     codesign_identity=None,
     entitlements_file=None,
     icon=None,
+    contents_directory="_internal",
+)
+coll = COLLECT(
+    exe,
+    a.binaries,
+    a.datas,
+    strip=False,
+    upx=False,
+    upx_exclude=[],
+    name="cppCheck",
 )

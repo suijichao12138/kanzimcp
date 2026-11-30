@@ -8,11 +8,11 @@
         upload.zip     原始上传包
         src/           解压后的源码
         out/           报告（report.html / coverage.html / summary.md）
-    data/tools/cppCheck.exe    全局共享的检查工具（部署产物）
+    data/tools/cppCheck/cppCheck.exe    全局共享的检查工具（onedir 部署产物，目录含 _internal）
 
 设计要点：
   1. 检查工具是**外部** exe，本模块只负责调用；源码在仓库 mcp_server/cppCheck/，
-     由 deployer 的 artifacts 机制（cppcheck_tool）编译成 dist/cppCheck.exe
+     由 deployer 的 artifacts 机制（cppcheck_tool）编译成 dist/cppCheck/ 目录（onedir）
   2. 必须先部署工具才能检查（部署环境不保证有 Python）
   3. 报告用 inline 方式下发，浏览器直接渲染，不触发下载
   4. 删除走回收站（_backup/projects_trash/），可找回
@@ -36,6 +36,7 @@ _MAX_UNZIP_BYTES = 500 * 1024 * 1024      # 解压后上限（防 zip 炸弹）
 _MAX_FILES = 20000                        # 文件数上限
 _ALLOWED_SUFFIX = {".c", ".cpp", ".cc", ".cxx", ".h", ".hpp", ".hxx"}
 _TOOL_NAME = "cppCheck.exe"
+_TOOL_DIR = "cppCheck"
 _SCAN_TIMEOUT_S = 60 * 60          # 单次检查整体超时（1 小时），到点强杀
 _CREATE_LOCK = threading.Lock()     # 新建工程时串行化「查重 + 建目录」
 
@@ -117,7 +118,14 @@ def _safe_name(name: str) -> str | None:
 
 
 def _tool_path(ctx) -> Path:
-    return Path(ctx.paths.scan_tools) / _TOOL_NAME
+    """onedir 产物：data/tools/cppCheck/cppCheck.exe。
+
+    兼容旧单文件布局（data/tools/cppCheck.exe）：旧版不存在时回退目录版。
+    """
+    legacy = Path(ctx.paths.scan_tools) / _TOOL_NAME
+    if legacy.exists():
+        return legacy
+    return Path(ctx.paths.scan_tools) / _TOOL_DIR / _TOOL_NAME
 
 
 def _kill_tree(proc) -> None:
@@ -474,11 +482,15 @@ def _watch_build_and_copy(ctx, task_id: str) -> None:
         except Exception as exc:                       # noqa: BLE001
             _log("读取 artifacts 配置失败：%s" % exc)
 
-        # 兜底：配置缺失时按旧约定找
+        # 兜底：配置缺失时按旧约定找（onedir 目录或旧单文件）
         if cand is None or not cand.exists():
-            guess = src_base / "mcp_server" / "cppCheck" / "dist" / _TOOL_NAME
-            if guess.exists():
+            guess = src_base / "mcp_server" / "cppCheck" / "dist" / _TOOL_DIR
+            if (guess / _TOOL_NAME).exists():
                 cand = guess
+            else:
+                legacy = src_base / "mcp_server" / "cppCheck" / "dist" / _TOOL_NAME
+                if legacy.exists():
+                    cand = legacy
 
         if cand is None or not cand.exists():
             _log("编译成功但未找到产物：%s" % cand)
@@ -486,7 +498,19 @@ def _watch_build_and_copy(ctx, task_id: str) -> None:
         dst = _tool_path(ctx)
         try:
             dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(cand, dst)
+            if cand.is_dir():
+                # onedir 产物：整个目录拷贝到 data/tools/cppCheck/
+                target_dir = Path(ctx.paths.scan_tools) / _TOOL_DIR
+                if target_dir.exists():
+                    shutil.rmtree(target_dir, ignore_errors=True)
+                shutil.copytree(cand, target_dir)
+                # 旧单文件残留清理：避免 tool.ready 误判旧版
+                legacy = Path(ctx.paths.scan_tools) / _TOOL_NAME
+                if legacy.exists():
+                    legacy.unlink()
+                dst = target_dir / _TOOL_NAME
+            else:
+                shutil.copy2(cand, dst)
             _log("工具已复制到 %s（%s）" % (dst, cand))
         except Exception as exc:                       # noqa: BLE001
             _log("复制工具失败：%s" % exc)

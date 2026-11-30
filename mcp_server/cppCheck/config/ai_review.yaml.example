@@ -1,0 +1,85 @@
+# =============================================================================
+#  cppCheck AI 语义审查配置（对齐 nlp_worker 方式，单个 YAML，不用 .env）
+#
+#  说明：
+#  - 审查范围（审哪些条款）不是配置项！由工具自动从 spec_coverage.json
+#    推导 grade=C 的条款生成 data/ai_review_clauses.json。
+#  - 这里只配置：认证、模型、provider、执行参数。
+#  - 敏感信息（token/api_key）可直接写本文件，建议：
+#       * 文件权限收紧（chmod 600 / Windows ACL）
+#       * 确保本文件不进 git（.gitignore 加 config/ai_review.yaml）
+#  - 优先推荐 use_logged_in_user: true（token 由 Copilot CLI 保管，不落盘）
+# =============================================================================
+copilot:
+  # ── 认证（二选一）──
+  use_logged_in_user: true      # 方案1：用本机 Copilot CLI 登录态（推荐）
+  github_token: null            # 方案2：直接写 token（无登录态的机器）
+  # github_token: "ghp_xxx"
+
+  # ── 目录（相对本文件所在目录解析）──
+  working_directory: .
+  base_directory: ./.copilot-data
+
+  # ── 超时与恢复 ──
+  response_timeout_seconds: 600
+  max_idle_seconds: 300
+  resume_failure: error
+  configuration_change: error
+  enable_session_store: true
+
+  # ── 大输出处理 ──
+  large_output:
+    enabled: true
+    max_size_bytes: 51200
+    output_directory: ./.copilot-data/session-state/{session_id}/files
+
+  # ── 模型（核心可配置项）──
+  # model.name 必须是 --list-models 输出的模型 ID，不能是显示名
+  model:
+    name: ""                    # 留空则用默认（claude-sonnet-4-20250514）
+    reasoning_effort: medium    # low / medium / high / xhigh / max
+    provider:
+      type: github              # github（默认）/ openai / azure / anthropic
+      # BYOK 示例（全部字段可直接写）：
+      # base_url: https://oneapi.example.com/v1
+      # api_key: "sk-xxx"
+      # wire_api: responses      # completions / responses
+      # transport: http          # http / websockets
+      # headers:
+      #   X-Custom: "value"
+      # model_id: "gpt-4o"       # 线模型 ID
+      # wire_model: "gpt-4o"
+      # max_prompt_tokens: 32000
+      # max_output_tokens: 8000
+      # azure_api_version: "2024-02-15-preview"
+
+  # ── 提示词（可配置，覆盖内置默认）──
+  agent:
+    system_prompt: |
+      你是 C++ 编码规范审查员。按条款检查代码的语义、设计意图、主观质量。
+      严格输出 JSON，宁缺毋滥，不确定时 hit=false。
+    system_prompt_mode: append  # append / replace
+    available_tools: []
+    excluded_tools: []
+
+  # ── 权限（审查只读，全 deny 最安全）──
+  permissions:
+    default: deny
+    allow:
+      - read
+      - read_file
+    deny:
+      - shell
+      - write_file
+      - edit_file
+    ask: []
+
+# ── 审查执行参数（cppCheck 特有）──
+ai_check:
+  enabled: false                # 默认关（网页勾选框/--ai 参数开启）
+  max_concurrency: 2            # 并发 session 上限
+  batch_size: 8                 # 每批函数单元数
+  retry_on_parse_fail: 1        # JSON 解析失败重试次数
+  confidence_threshold: 低      # 低于此置信度不写入报告（高/中/低）
+  max_file_size_kb: 512         # 超过此大小的文件跳过（保护 token）
+  max_function_lines: 200       # 超过此长度的函数跳过
