@@ -23,19 +23,22 @@ from PyInstaller.utils.hooks import collect_submodules, collect_all, copy_metada
 BASE = Path(SPECPATH).resolve()
 
 # Copilot runtime（copilot.exe）：
-#   1) 优先用 build.cmd 缓存的 tools/_internal/runtime/copilot.exe（存在则不重新下载）
-#   2) 其次用环境变量 COPILOT_RUNTIME_SOURCE 指向的已下载 copilot.exe
+#   1) 优先用 build.cmd 缓存的 tools/_internal/runtime/copilot.exe
+#   2) 其次 SDK download-runtime 默认位置 build/copilot-runtime/copilot.exe
+#   3) 或环境变量 COPILOT_RUNTIME_SOURCE 指向的已下载 copilot.exe
 # 均不存在时跳过（--ai 功能不可用，不影响其他静态检查）。
 import os as _os
-_runtime_path = BASE / "tools" / "_internal" / "runtime" / "copilot.exe"
-if not _runtime_path.is_file():
+_candidates = [
+    BASE / "tools" / "_internal" / "runtime" / "copilot.exe",
+    BASE / "build" / "copilot-runtime" / "copilot.exe",
+]
+_runtime_path = next((p for p in _candidates if p.is_file()), None)
+if _runtime_path is None:
     _src = _os.environ.get("COPILOT_RUNTIME_SOURCE", "")
     if _src:
         _runtime_path = Path(_src)
         if not _runtime_path.is_file():
             raise SystemExit("COPILOT_RUNTIME_SOURCE 指向的文件不存在: %s" % _src)
-    else:
-        _runtime_path = None
 
 # ── 数据文件：把整个工具目录打进去 ──
 datas = []

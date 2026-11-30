@@ -57,6 +57,16 @@ if /i "%~1"=="--skip-deps" (
     goto :check_pyinstaller
 )
 
+"%PYEXE%" -m codescan setup
+if errorlevel 1 (
+    echo.
+    echo   [错误] 工具准备失败
+    echo   可手工下载 cppcheck 解压到 tools\cppcheck\
+    echo      https://github.com/danmar/cppcheck/releases/tag/v2.22.0
+    echo   注意：需把 cppcheckcore.dll 复制一份改名为 cppcheck-core.dll
+    exit /b 1
+)
+
 
 rem ---------- [2.5/6] 准备 Copilot SDK / runtime（对齐 nlp_worker，外置不打包进 exe） ----------
 if /i "%~1"=="--skip-deps" (
@@ -73,7 +83,7 @@ if exist "%RUNTIME_EXE%" (
 )
 
 echo [2.5/6] 安装 GitHub Copilot SDK...
-"%PYEXE%" -m pip install "github-copilot-sdk>=1.0.11,<1.1"
+"%PYEXE%" -m pip install "github-copilot-sdk^>=1.0.11^,^<1.1"
 if errorlevel 1 (
     echo   [警告] Copilot SDK 安装失败
     echo   该警告只影响 --ai 功能（AI 语义审查），不影响其他静态检查
@@ -89,20 +99,20 @@ if errorlevel 1 (
     goto :check_pyinstaller
 )
 
-rem 把下载的 runtime 复制到缓存目录（构建时打包装载）
+rem 把 runtime 复制到缓存目录（spec 打包时从这读）
+rem 下载位置：%CD%\build\copilot-runtime\copilot.exe（SDK download-runtime 默认）
 if not exist "%RUNTIME_DIR%" mkdir "%RUNTIME_DIR%"
 if defined COPILOT_RUNTIME_SOURCE (
     copy /y "%COPILOT_RUNTIME_SOURCE%" "%RUNTIME_EXE%" >nul
-) else (
-    rem SDK 下载的 runtime 默认位置：尝试从 pip 包缓存找
-    for /f "delims=" %%P in ('"%PYEXE%" -c "import copilot,os;print(os.path.dirname(copilot.__file__))"'^) do set "COPILOT_PKG=%%P"
-    if exist "%COPILOT_PKG%\runtime\copilot.exe" (
-        copy /y "%COPILOT_PKG%\runtime\copilot.exe" "%RUNTIME_EXE%" >nul
+)
+if not exist "%RUNTIME_EXE%" (
+    if exist "%CD%\build\copilot-runtime\copilot.exe" (
+        copy /y "%CD%\build\copilot-runtime\copilot.exe" "%RUNTIME_EXE%" >nul
     )
 )
 
 :check_pyinstaller
-
+echo.
 echo [3/6] 检查 PyInstaller...
 "%PYEXE%" -m PyInstaller --version >nul 2>&1
 if errorlevel 1 (
@@ -190,6 +200,7 @@ echo.
 endlocal
 exit /b 0
 
+
 :find_python
 for /f "delims=" %%I in ('where python 2^>nul') do (
     if not defined PYEXE set "PYEXE=%%I"
@@ -200,3 +211,5 @@ if not defined PYEXE (
     )
 )
 goto :eof
+
+
