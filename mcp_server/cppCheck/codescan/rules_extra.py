@@ -563,6 +563,8 @@ def _s1b_file(path, rel, raw, F) -> None:
                             "参数 '%s' 被重新赋值，不应作为工作变量" % pn, "warning"))
 
     # ── YB-72 源文件内不直接声明外部函数（应用头文件）──
+    # 排除控制语句关键字（if/for/while/switch/catch）防止误报，
+    # 与 _func_matches 的过滤保持一致。
     for m in re.finditer(r"^\s*(?:[\w:<>,*&\s]+?)\s+(\w+)\s*\([^;]*\)\s*;\s*$", joined, re.M):
         ln = joined[: m.start()].count("\n") + 1
         # 排除头文件中的声明
@@ -571,6 +573,9 @@ def _s1b_file(path, rel, raw, F) -> None:
         # 排除类方法声明（在类体内）
         up = joined[: m.start()]
         if re.search(r"class\s+\w+\s*\{[^}]*$", up):
+            continue
+        # 排除控制语句关键字（if (a) ; 空语句等误报）
+        if m.group(1) in _FUNC_KW:
             continue
         F.append(_f(rel, ln, "YB-No.72",
                     "源文件内直接声明函数 '%s'，应包含对应头文件" % m.group(1),
