@@ -2,6 +2,8 @@
 
 > 版本：v1.4　日期：2026-11-30　状态：**已实施（第 4 期首版落地）**
 >
+> **v1.5 修订：AI 审查配置目录对齐 nlp_worker——部署后配置文件在 exe 旁 config/ai_review.yaml（可持久编辑），内置 _internal/config/ 只读兜底。**
+>
 > **v1.4 修订：打包方式对齐 nlp_worker portable 结构——onedir 打包，Copilot SDK 与 runtime 外置在 _internal/，部署时整个目录拷贝，不打包进 exe 本体。**
 >
 > **v1.3 修订：AI 审查范围不设配置项，改为自动生成「未覆盖条款清单」文件喂给 AI——工具从 spec_coverage.json 推导 grade=C 的条款，永远只审未覆盖部分。**
@@ -548,7 +550,7 @@ AI 建议：7 条【需人工复核】
 | runtime 获取 | build.cmd 自动 `python -m copilot download-runtime`；已存在（`tools/_internal/runtime/copilot.exe`）则跳过；可 `COPILOT_RUNTIME_SOURCE` 指定 |
 | 部署 | **整个 `dist/cppCheck/` 目录**拷贝到 `data/tools/cppCheck/`（不再是单文件） |
 | 运行时目录 | `.copilot-data/` 存 session 状态（可写） |
-| 配置文件 | `config/ai_review.yaml`（模型/provider/审查参数） |
+| 配置文件 | **exe 旁** `config/ai_review.yaml`（部署后自动生成，可持久编辑；内置 `_internal/config/` 只读兜底） |
 | 敏感信息 | 直接写 `ai_review.yaml`（`github_token`/`api_key`），见 4.6 安全提示 |
 
 **模型配置与切换（对齐 nlp_worker）**：

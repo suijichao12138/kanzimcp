@@ -52,14 +52,22 @@ def dirs() -> dict:
 
     config/data/tools 是"只读资源"，打包后在 _MEIPASS 里；
     output/build 是"可写产物"，始终相对可执行文件所在目录。
+
+    打包态（onedir）下 config 优先取 exe 旁的 config/（用户可编辑，
+    部署时自动生成）；不存在则回落 _MEIPASS/config（内置只读兜底）。
     """
     res = project_root()          # 只读资源根
     wr = writable_root()          # 可写根
+    cfg_root = res / "config"
+    if is_frozen():
+        ext_cfg = Path(sys.executable).resolve().parent / "config"
+        if ext_cfg.is_dir():
+            cfg_root = ext_cfg
     d = {
         "root": res,
         "codescan": res / "codescan",
         "tools": res / "tools",
-        "config": res / "config",
+        "config": cfg_root,
         "data": res / "data",
         "docs": res / "docs",
         "output": wr / "output",

@@ -509,6 +509,27 @@ def _watch_build_and_copy(ctx, task_id: str) -> None:
                 if legacy.exists():
                     legacy.unlink()
                 dst = target_dir / _TOOL_NAME
+                # AI 审查配置：把内置 config/ 复制到 exe 旁
+                # （用户可编辑模型/provider；ai_review.yaml 已存在则不覆盖）
+                try:
+                    ext_cfg_dir = target_dir / "config"
+                    ext_cfg_dir.mkdir(parents=True, exist_ok=True)
+                    int_cfg_dir = target_dir / "_internal" / "config"
+                    for name in ("ai_review.yaml", "ai_review.yaml.example"):
+                        ext = ext_cfg_dir / name
+                        if not ext.exists():
+                            src_cfg = int_cfg_dir / name
+                            if src_cfg.is_file():
+                                shutil.copy2(src_cfg, ext)
+                    # scan 默认配置也拷一份（可编辑 suppress/引擎等；不覆盖已有）
+                    for name in ("scan_config.json", "scan_config.example.json", ".clang-format"):
+                        ext = ext_cfg_dir / name
+                        if not ext.exists():
+                            src_cfg = int_cfg_dir / name
+                            if src_cfg.is_file():
+                                shutil.copy2(src_cfg, ext)
+                except Exception as exc2:                # noqa: BLE001
+                    _log("复制 AI 配置失败：%s" % exc2)
             else:
                 shutil.copy2(cand, dst)
             _log("工具已复制到 %s（%s）" % (dst, cand))

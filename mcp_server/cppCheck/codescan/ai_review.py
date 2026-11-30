@@ -37,6 +37,27 @@ _SPEC_PATH = Path(__file__).resolve().parent.parent / "data" / "spec_coverage.js
 _CLAUSES_PATH = Path(__file__).resolve().parent.parent / "data" / "ai_review_clauses.json"
 _DEFAULT_CFG = Path(__file__).resolve().parent.parent / "config" / "ai_review.yaml"
 
+
+def _default_cfg_path() -> Path:
+    """定位 ai_review.yaml 的默认位置（可编辑优先级从高到低）：
+
+    1. 打包态：exe 旁的 config/ai_review.yaml（部署目录，可持久编辑）
+    2. 源码态：仓库 mcp_server/cppCheck/config/ai_review.yaml
+    3. 打包内置：sys._MEIPASS/config/ai_review.yaml（只读兜底）
+
+    对齐 nlp_worker portable 结构：配置文件放 exe 旁边供用户编辑。
+    """
+    if getattr(sys, "frozen", False):
+        # exe 旁的 config/（用户可编辑）
+        ext_cfg = Path(sys.executable).resolve().parent / "config" / "ai_review.yaml"
+        if ext_cfg.is_file():
+            return ext_cfg
+        # 打包内置（只读，兜底）
+        int_cfg = Path(getattr(sys, "_MEIPASS", "")) / "config" / "ai_review.yaml"
+        if int_cfg.is_file():
+            return int_cfg
+    return _DEFAULT_CFG
+
 # ══════════════════════════════════════════════════════════════════
 # 1. 配置加载（对齐 nlp_worker：单个 YAML，不用 .env）
 # ══════════════════════════════════════════════════════════════════
@@ -99,7 +120,7 @@ def _deep_merge(base: dict, override: dict) -> dict:
 
 def load_ai_config(path=None) -> dict:
     """加载 ai_review.yaml；不存在时用默认值。纯 YAML，不用 .env。"""
-    cfg_path = Path(path) if path else _DEFAULT_CFG
+    cfg_path = Path(path) if path else _default_cfg_path()
     cfg = _deep_merge(_DEFAULTS, {})
     if cfg_path.exists():
         if not HAS_YAML:
