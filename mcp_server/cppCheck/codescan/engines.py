@@ -59,6 +59,24 @@ TIDY_TO_SPEC = {
     "clang-analyzer-unix.Malloc": "YB-No.158",
     "clang-analyzer-cplusplus.NewDelete": "YB-No.158",
     "clang-analyzer-cplusplus.NewDeleteLeaks": "YB-No.158",
+    # clang-analyzer 系列：返回局部变量/临时对象地址（YB-79/155 共用此 check）
+    "clang-analyzer-core.StackAddressEscape": "YB-No.154",
+    "google-runtime-int": "YB-No.12",
+    "cppcoreguidelines-non-private-member-variables-in-classes": "YB-No.104",
+    "clang-diagnostic-reorder-ctor": "YB-No.107",
+    "cppcoreguidelines-c-copy-assignment-signature": "YB-No.114",
+    "bugprone-float-equal": "YB-No.140",
+    "bugprone-assignment-in-if-condition": "YB-No.132",
+    "clang-diagnostic-return-type": "YB-No.144",
+    "bugprone-unused-return-value": "YB-No.146",
+    "clang-diagnostic-mismatched-new-delete": "YB-No.163",
+    "bugprone-exception-escape": "YB-No.181",
+    "cppcoreguidelines-pro-type-const-cast": "YB-No.78",
+    "clang-diagnostic-overloaded-virtual": "YB-No.118",
+    "clang-diagnostic-overriding-method": "YB-No.122",
+    "clang-analyzer-security.ArrayBound": "YB-No.92",
+    "clang-diagnostic-static-access": "YB-No.106",
+    "clang-diagnostic-inconsistent-missing-override": "YB-No.110",
 }
 
 # cppcheck rule id -> 规范编号
@@ -102,6 +120,19 @@ CPPCHECK_TO_SPEC = {
     "virtualCallInConstructor": "YB-No.111",
     "unreachableCode": "YB-No.150",
     "operatorEqVarError": "YB-No.113",
+    # ── 2026-11-29 第 1 期新增（T 类工具补配）──
+    "nullPointer": "BT-4.7-7",
+    "useAfterFree": "YB-No.159",
+    "resourceLeak": "YB-No.158",
+    "doubleFree": "YB-No.159",
+    "danglingTemporaryLifetime": "YB-No.79",
+    "redundantAssignment": "YB-No.152",
+    "knownConditionTrueFalse": "YB-No.151",
+}
+
+# flawfinder CWE 编号 -> 规范编号（2026-11-29 第 1 期新增）
+FLAWFINDER_TO_SPEC = {
+    "CWE-476": "BT-4.7-7",          # NULL Pointer Dereference -> 解引用前判空
 }
 
 # 默认排除的噪声规则（环境缺失 / 跨 TU 误报）

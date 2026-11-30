@@ -219,6 +219,13 @@ def cmd_scan(args) -> int:
                 x["spec"] = x["check"]
             elif x["tool"] == "clang-format":
                 x["spec"] = "YB-No.22"
+            elif x["tool"] == "flawfinder":
+                # CWE 字段形如 "CWE-476,CWE-78"，取第一个能映射到条款的
+                for c in str(x.get("cwe", "")).split(","):
+                    c = c.strip()
+                    if c in engines.FLAWFINDER_TO_SPEC:
+                        x["spec"] = engines.FLAWFINDER_TO_SPEC[c]
+                        break
 
     result_json = out_dir / "scan_result.json"
     result_json.write_text(json.dumps(items, ensure_ascii=False, indent=1),

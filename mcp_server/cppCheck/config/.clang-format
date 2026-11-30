@@ -9,6 +9,9 @@
 #    YB-141 每个 case 独占一行          -> AllowShortCaseLabelsOnASingleLine
 #    YB-33  双目运算符两侧加空格        -> SpaceAroundBinaryOperators
 #    YB-38  逗号之后加空格              -> SpaceAfterComma
+#    YB-35  问号表达式前后有空格        -> SpaceAroundTernaryOperator
+#    YB-28  访问修饰符前留空行          -> EmptyLineBeforeAccessModifier（辅助）
+#    YB-27  函数定义之间留空行          -> SeparateDefinitionBlocks（辅助）
 #
 #  说明：本文件仅用于「检查」，不应直接用于自动改写代码。
 #        自动格式化会大面积改动源码，需经评审后再执行。
@@ -28,3 +31,7 @@ AllowShortFunctionsOnASingleLine: None
 PointerAlignment: Left
 IndentCaseLabels: false
 MaxEmptyLinesToKeep: 2
+# ── 2026-11-29 第 1 期新增（T 类工具补配）──
+SpaceAroundTernaryOperator: true        # YB-35 问号表达式前后有空格
+EmptyLineBeforeAccessModifier: Always   # YB-28 辅助：public/private 前留空行
+SeparateDefinitionBlocks: Always        # YB-27 辅助：函数定义之间留空行
