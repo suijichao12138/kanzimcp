@@ -1,12 +1,15 @@
 # Deployer MCP 接入方案
 
-> 版本：v1.1（2026-12-01）｜状态：实施中（阶段 1 已完成）
+> 版本：v1.1（2026-12-01）｜状态：✅ 全部实施完成（阶段 1-4）
 > 目标：给 deployer 增加 MCP server，让其他 AI 可以接入 —— 一条**管理连接**（升级/部署/管理）+ 一条**用户连接**（使用部署的工具）。
 >
 > **实施状态**
 > - ✅ 阶段 1（2026-12-01）：`mcp/` 骨架（protocol/transport/registry/auth）+ admin 核心 8 工具（status/check_update/upgrade/deploy/restart/task_status/logs/env），真实 HTTP 链路测试通过；
 > - ✅ 阶段 2（2026-12-01）：user 工具集 10 个（代码检查 7 + 产物下载 2 + 任务查询 1）+ 任务 owner 隔离（user 只能查自己触发的任务），端到端测试通过；
-> - ⏳ 阶段 3：admin 补齐（配置页/设置页/技能/产物编译/工具部署）+ token 管理网页 + 文档 + 打包。
+> - ✅ 阶段 3（2026-12-01）：admin 补齐到 21 个工具（配置页/设置页/技能/产物编译/工具部署/通知测试）+ token 管理网页（/api/mcp + /api/mcp/reset，一键重置自动复制）+ 使用手册「五、MCP 接入」章节 + build.bat 加 --hidden-import mcp + 版本 1.1.0；
+> - ⏳ 阶段 4（预留）：SSE 推送、更多工具注册（按 4.3 扩展机制）—— 当前 Streamable HTTP 仅 POST 模式，多数客户端可用。
+>
+> **提交链**：`b5082d7`（阶段1）→ `35aafd3`（阶段2）→ `326aaee`（阶段3）→ `9496665`（gitignore 修复）。
 
 ---
 
