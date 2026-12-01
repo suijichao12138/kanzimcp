@@ -14,7 +14,7 @@ class Tool:
         self.name = name
         self.description = description
         self.input_schema = input_schema
-        self.handler = handler          # fn(ctx, args) -> dict
+        self.handler = handler          # fn(ctx, args, identity) -> dict
         self.long_task = long_task      # 长任务：返回 task_id，客户端轮询
 
     def to_dict(self) -> dict:
@@ -31,7 +31,10 @@ _INDEX: dict = {}
 
 def register(role: str, name: str, description: str,
              input_schema: dict, handler, long_task: bool = False) -> Tool:
-    """注册一个工具。handler 签名：handler(ctx, args) -> dict（统一返回结果对象）。"""
+    """注册一个工具。handler 签名：handler(ctx, args, identity) -> dict。
+
+    identity: 当前请求认证身份（"admin" / 用户名 / "web"），供任务 owner 隔离。
+    """
     t = Tool(role, name, description, input_schema, handler, long_task)
     _TOOLS.append(t)
     _INDEX[name] = t

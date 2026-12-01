@@ -239,8 +239,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(code, body)
             elif path == "/api/mcp":
                 code, body = api.mcp_get(CTX)
-            elif path == "/api/mcp/reset":
-                code, body = api.mcp_reset(CTX, {})
+            elif path == "/api/mcp/user/add":
+                code, body = api.mcp_user_add(CTX, {})
+            elif path == "/api/mcp/user/delete":
+                code, body = api.mcp_user_delete(CTX, {})
+            elif path == "/api/mcp/user/reset":
+                code, body = api.mcp_user_reset(CTX, {})
             # ── 静态检查（代码检查页）──
             elif path == "/api/projects":
                 code, body = scan_api.list_all(CTX)
@@ -315,8 +319,12 @@ class Handler(BaseHTTPRequestHandler):
                 code, out = api.logs_clear(CTX, body.get("name", ""))
             elif path == "/api/artifact/build":
                 code, out = api.artifact_build(CTX, body)
-            elif path == "/api/mcp/reset":
-                code, out = api.mcp_reset(CTX, body)
+            elif path == "/api/mcp/user/add":
+                code, out = api.mcp_user_add(CTX, body)
+            elif path == "/api/mcp/user/delete":
+                code, out = api.mcp_user_delete(CTX, body)
+            elif path == "/api/mcp/user/reset":
+                code, out = api.mcp_user_reset(CTX, body)
             elif path == "/api/test_notify":
                 code, out = api.test_notify(CTX)
             elif path == "/api/restart_self":

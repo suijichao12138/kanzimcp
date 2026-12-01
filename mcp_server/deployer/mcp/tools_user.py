@@ -20,20 +20,20 @@ from . import registry
 
 # ══════════════ 工程管理（代码检查） ══════════════
 
-def _project_list(ctx, args):
+def _project_list(ctx, args, identity="web"):
     return scan_api.list_all(ctx)[1]
 
 
-def _project_detail(ctx, args):
+def _project_detail(ctx, args, identity="web"):
     pid = (args or {}).get("project_id") or ""
     return scan_api.detail(ctx, pid)[1]
 
 
-def _project_create(ctx, args):
+def _project_create(ctx, args, identity="web"):
     return scan_api.create(ctx, {"name": (args or {}).get("name") or ""})[1]
 
 
-def _project_upload(ctx, args):
+def _project_upload(ctx, args, identity="web"):
     body = {
         "id": (args or {}).get("project_id") or "",
         "data_b64": (args or {}).get("data_b64") or "",
@@ -41,16 +41,16 @@ def _project_upload(ctx, args):
     return scan_api.upload(ctx, body)[1]
 
 
-def _project_scan(ctx, args):
+def _project_scan(ctx, args, identity="web"):
     body = {
         "id": (args or {}).get("project_id") or "",
         "ai_check": (args or {}).get("ai_check", True),
     }
-    # owner="user"：任务归属用户连接，user 的 task_status 才能查到
-    return scan_api.start_scan(ctx, body, owner="user")[1]
+    # owner=identity：任务归属当前用户（用户名），各用户任务互相隔离
+    return scan_api.start_scan(ctx, body, owner=identity or "web")[1]
 
 
-def _project_report(ctx, args):
+def _project_report(ctx, args, identity="web"):
     """取检查报告。project_id + name（report.html/scan_result.json/summary.md/coverage.html）。
 
     scan_result.json → 解析成结构化对象；summary.md → 全文；
@@ -87,18 +87,18 @@ def _project_report(ctx, args):
                                  "truncated": truncated, "text": text}}
 
 
-def _project_delete(ctx, args):
+def _project_delete(ctx, args, identity="web"):
     pid = (args or {}).get("project_id") or ""
     return scan_api.delete(ctx, pid)[1]
 
 
 # ══════════════ 下载已编译产物（nlp_worker / 插件） ══════════════
 
-def _artifact_list(ctx, args):
+def _artifact_list(ctx, args, identity="web"):
     return api.artifacts_list(ctx)[1]
 
 
-def _artifact_download(ctx, args):
+def _artifact_download(ctx, args, identity="web"):
     """下载已编译产物（nlp_worker / KzMCPChatPlugin DLL）。
 
     只读 data/artifacts/ 下的已编译文件；未编译时返回明确错误。
@@ -126,13 +126,13 @@ def _artifact_download(ctx, args):
 
 # ══════════════ 任务查询（只能看自己触发的） ══════════════
 
-def _task_status(ctx, args):
+def _task_status(ctx, args, identity="web"):
     tid = (args or {}).get("task_id") or ""
     if not tid:
         return {"ok": False, "error": "缺少 task_id"}
-    d = tasks_mod.get(tid, owner="user")
+    d = tasks_mod.get(tid, owner=identity or "web")
     if not d:
-        return {"ok": False, "error": "任务不存在（或不是本连接触发的任务）"}
+        return {"ok": False, "error": f"任务不存在（或不是用户「{identity}」触发的任务）"}
     return {"ok": True, "data": d}
 
 

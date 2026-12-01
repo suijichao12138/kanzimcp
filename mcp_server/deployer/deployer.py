@@ -191,6 +191,8 @@ def main():
     ap.add_argument("--no-web", action="store_true", help="不启动网页，只跑后台轮询")
     ap.add_argument("--check-update", action="store_true", help="只查一次版本后退出")
     ap.add_argument("--test-notify", action="store_true", help="只发一条测试通知后退出")
+    ap.add_argument("--mcp-reset-admin", action="store_true",
+                    help="重置 MCP 管理 token（网页不可重置，只走这里），打印新 token 后退出")
     ap.add_argument("--version", action="version", version=f"kanzi-deployer {VERSION}")
     args = ap.parse_args()
 
@@ -225,6 +227,17 @@ def main():
         ok, msg = notifymod.send(ctx.cfg.get("feishu_notify", {}),
                                  "🔔 kanzi-deployer 通知测试：收到即链路正常。")
         log.info(("✅ " if ok else "❌ ") + msg)
+        return
+
+    if args.mcp_reset_admin:
+        from mcp import auth as mcpauth
+        tok = mcpauth.gen_token()
+        m = ctx.cfg.get("mcp") or {}
+        m["admin_token_sha256"] = mcpauth.hash_token(tok)
+        cfgmod.save(ctx.cfg_path, ctx.cfg)
+        ctx.reload_cfg()
+        log.info(f"🔑 MCP 管理 token 已重置: {tok}")
+        log.info("   旧 token 立即失效；请更新 AI 客户端配置。")
         return
 
     stop = threading.Event()

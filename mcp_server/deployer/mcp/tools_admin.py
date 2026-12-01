@@ -23,29 +23,29 @@ def _confirm_required() -> dict:
 
 # ══════════════ 状态 / 更新 ══════════════
 
-def _status(ctx, args):
+def _status(ctx, args, identity="web"):
     return api.status(ctx)[1]
 
 
-def _check_update(ctx, args):
+def _check_update(ctx, args, identity="web"):
     return api.check_update(ctx)[1]
 
 
 # ══════════════ 升级 / 部署 / 重启（危险操作，必须 confirm） ══════════════
 
-def _upgrade(ctx, args):
+def _upgrade(ctx, args, identity="web"):
     if not (args or {}).get("confirm"):
         return _confirm_required()
     return api.upgrade(ctx, {"tag": (args or {}).get("tag") or ""})[1]
 
 
-def _deploy(ctx, args):
+def _deploy(ctx, args, identity="web"):
     if not (args or {}).get("confirm"):
         return _confirm_required()
     return api.deploy_now(ctx, {"tag": (args or {}).get("tag") or ""})[1]
 
 
-def _restart(ctx, args):
+def _restart(ctx, args, identity="web"):
     if not (args or {}).get("confirm"):
         return _confirm_required()
     name = (args or {}).get("name") or ""
@@ -54,14 +54,14 @@ def _restart(ctx, args):
 
 # ══════════════ 任务 / 日志 / 环境 ══════════════
 
-def _task_status(ctx, args):
+def _task_status(ctx, args, identity="web"):
     tid = (args or {}).get("task_id") or ""
     if not tid:
         return {"ok": False, "error": "缺少 task_id"}
     return api.task_get(ctx, tid)[1]
 
 
-def _logs(ctx, args):
+def _logs(ctx, args, identity="web"):
     name = (args or {}).get("name") or ""
     try:
         lines = int((args or {}).get("lines") or 200)
@@ -70,18 +70,18 @@ def _logs(ctx, args):
     return api.logs_get(ctx, name, lines)[1]
 
 
-def _env(ctx, args):
+def _env(ctx, args, identity="web"):
     return api.env_status(ctx)[1]
 
 
 # ══════════════ 配置页（4 个配置文件） ══════════════
 
-def _config_get(ctx, args):
+def _config_get(ctx, args, identity="web"):
     name = (args or {}).get("name") or ""
     return api.config_get(ctx, name)[1]
 
 
-def _config_put(ctx, args):
+def _config_put(ctx, args, identity="web"):
     name = (args or {}).get("name") or ""
     content = (args or {}).get("content") or ""
     if not content.strip():
@@ -91,11 +91,11 @@ def _config_put(ctx, args):
 
 # ══════════════ 设置页（更新源 / 管理页面 / 飞书通知） ══════════════
 
-def _settings_get(ctx, args):
+def _settings_get(ctx, args, identity="web"):
     return api.wizard_get(ctx)[1]
 
 
-def _settings_put(ctx, args):
+def _settings_put(ctx, args, identity="web"):
     body = (args or {}).get("settings") or {}
     if not isinstance(body, dict) or not body:
         return {"ok": False, "error": "settings 不能为空（先 deployer_settings_get 拿当前配置再改）"}
@@ -104,14 +104,14 @@ def _settings_put(ctx, args):
 
 # ══════════════ 产物编译 / 工具部署（仅管理员） ══════════════
 
-def _artifact_build(ctx, args):
+def _artifact_build(ctx, args, identity="web"):
     if not (args or {}).get("confirm"):
         return _confirm_required()
     name = (args or {}).get("name") or ""
     return api.artifact_build(ctx, {"name": name})[1]
 
 
-def _deploy_scan_tool(ctx, args):
+def _deploy_scan_tool(ctx, args, identity="web"):
     if not (args or {}).get("confirm"):
         return _confirm_required()
     return scan_api.start_deploy(ctx, {})[1]
@@ -119,16 +119,16 @@ def _deploy_scan_tool(ctx, args):
 
 # ══════════════ 技能管理 ══════════════
 
-def _skills_list(ctx, args):
+def _skills_list(ctx, args, identity="web"):
     return skills_api.skills_list(ctx)[1]
 
 
-def _skills_get(ctx, args):
+def _skills_get(ctx, args, identity="web"):
     name = (args or {}).get("name") or ""
     return skills_api.skills_get(ctx, name)[1]
 
 
-def _skills_upload(ctx, args):
+def _skills_upload(ctx, args, identity="web"):
     # 复用网页同款 body：{"mode": "single", "name": ..., "content": ...}
     #                     {"mode": "zip",   "name": ..., "data_b64": ...}
     body = {
@@ -140,14 +140,14 @@ def _skills_upload(ctx, args):
     return skills_api.skills_upload(ctx, body)[1]
 
 
-def _skills_delete(ctx, args):
+def _skills_delete(ctx, args, identity="web"):
     if not (args or {}).get("confirm"):
         return _confirm_required()
     name = (args or {}).get("name") or ""
     return skills_api.skills_delete(ctx, name)[1]
 
 
-def _skills_edit(ctx, args):
+def _skills_edit(ctx, args, identity="web"):
     name = (args or {}).get("name") or ""
     body = (args or {}).get("changes") or {}
     if not isinstance(body, dict):
@@ -157,7 +157,7 @@ def _skills_edit(ctx, args):
 
 # ══════════════ 通知测试 ══════════════
 
-def _test_notify(ctx, args):
+def _test_notify(ctx, args, identity="web"):
     return api.test_notify(ctx)[1]
 
 

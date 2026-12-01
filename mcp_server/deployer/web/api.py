@@ -6,6 +6,7 @@
 """
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -724,36 +725,72 @@ def artifact_download(ctx, name: str) -> tuple:
 def mcp_get(ctx) -> tuple:
     """GET /api/mcp — MCP 接入状态（不返回 token 明文）。"""
     m = ctx.cfg.get("mcp") or {}
+    from mcp import auth as mcpauth
     return _ok({
         "enabled": bool(m.get("enabled", True)),
         "admin_set": bool(m.get("admin_token_sha256")),
-        "user_set": bool(m.get("user_token_sha256")),
+        "users": mcpauth.users_list(ctx.cfg),
         "max_body_mb": int(m.get("max_body_mb") or 200),
     })
 
 
-def mcp_reset(ctx, body: dict) -> tuple:
-    """POST /api/mcp/reset — 重置 token，返回明文（一次性显示）。
+def mcp_user_add(ctx, body: dict) -> tuple:
+    """POST /api/mcp/user/add — 添加 MCP 用户，返回新用户 token 明文（一次性显示）。
 
-    body: {"role": "admin" | "user" | "both"}
+    body: {"name": "alice"}
     """
     from mcp import auth as mcpauth
-    role = (body or {}).get("role", "")
-    if role not in ("admin", "user", "both"):
-        return _err(f"非法 role: {role}", 400)
+    name = ((body or {}).get("name") or "").strip()
+    if not name:
+        return _err("用户名为空")
+    if not re.match(r"^[A-Za-z0-9_\-]{1,32}$", name):
+        return _err("用户名只允许字母数字下划线连字符（1-32 字符）")
     m = ctx.cfg.get("mcp") or {}
-    new_plain = {}
-    if role in ("admin", "both"):
-        tok = mcpauth.gen_token()
-        m["admin_token_sha256"] = mcpauth.hash_token(tok)
-        new_plain["admin_token"] = tok
-    if role in ("user", "both"):
-        tok = mcpauth.gen_token()
-        m["user_token_sha256"] = mcpauth.hash_token(tok)
-        new_plain["user_token"] = tok
+    users = [u for u in (m.get("users") or []) if isinstance(u, dict)]
+    if any((u.get("name") or "") == name for u in users):
+        return _err(f"用户已存在: {name}")
+    tok = mcpauth.gen_token()
+    users.append({"name": name, "token_sha256": mcpauth.hash_token(tok)})
+    m["users"] = users
     cfgmod.save(ctx.cfg_path, ctx.cfg)
     ctx.reload_cfg()
-    return _ok({"reset": role, **new_plain})
+    return _ok({"name": name, "token": tok})
+
+
+def mcp_user_delete(ctx, body: dict) -> tuple:
+    """POST /api/mcp/user/delete — 删除 MCP 用户（token 立即失效）。body: {"name"}。"""
+    name = ((body or {}).get("name") or "").strip()
+    if not name:
+        return _err("用户名为空")
+    m = ctx.cfg.get("mcp") or {}
+    users = [u for u in (m.get("users") or []) if isinstance(u, dict)]
+    before = len(users)
+    users = [u for u in users if (u.get("name") or "") != name]
+    if len(users) == before:
+        return _err(f"用户不存在: {name}", 404)
+    m["users"] = users
+    cfgmod.save(ctx.cfg_path, ctx.cfg)
+    ctx.reload_cfg()
+    return _ok({"name": name, "deleted": True})
+
+
+def mcp_user_reset(ctx, body: dict) -> tuple:
+    """POST /api/mcp/user/reset — 重置指定用户的 token，返回新 token 明文。body: {"name"}。"""
+    from mcp import auth as mcpauth
+    name = ((body or {}).get("name") or "").strip()
+    if not name:
+        return _err("用户名为空")
+    m = ctx.cfg.get("mcp") or {}
+    users = [u for u in (m.get("users") or []) if isinstance(u, dict)]
+    target = next((u for u in users if (u.get("name") or "") == name), None)
+    if target is None:
+        return _err(f"用户不存在: {name}", 404)
+    tok = mcpauth.gen_token()
+    target["token_sha256"] = mcpauth.hash_token(tok)
+    m["users"] = users
+    cfgmod.save(ctx.cfg_path, ctx.cfg)
+    ctx.reload_cfg()
+    return _ok({"name": name, "token": tok})
 
 
 def _now() -> str:

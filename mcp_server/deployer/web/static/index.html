@@ -230,14 +230,18 @@
     <p class="muted">让其他 AI 通过标准 MCP 协议接入 deployer。两个端点：</p>
     <ul class="muted" style="margin:8px 0">
       <li><b>管理连接</b> <code>/mcp/admin</code> — 升级/部署/配置/设置/工具部署/产物编译/技能（admin_token）</li>
-      <li><b>用户连接</b> <code>/mcp/tools</code> — 代码检查 + 下载已编译产物（user_token）</li>
+      <li><b>用户连接</b> <code>/mcp/tools</code> — 代码检查 + 下载已编译产物（每个用户独立 token）</li>
     </ul>
     <div id="mcp-body"><p class="muted">加载中…</p></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>用户管理</h2></div>
     <div class="row">
-      <button class="btn" onclick="resetMcpToken('admin')">重置管理 token</button>
-      <button class="btn" onclick="resetMcpToken('user')">重置用户 token</button>
+      <input id="mcp-user-name" placeholder="新用户名（如 alice）" style="width:200px">
+      <button class="btn btn-primary" onclick="addMcpUser()">添加用户</button>
       <span id="mcp-hint" class="muted"></span>
     </div>
+    <div id="mcp-users" style="margin-top:10px"><p class="muted">加载中…</p></div>
   </div>
 </section>
 

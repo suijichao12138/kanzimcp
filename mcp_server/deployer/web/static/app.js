@@ -729,12 +729,14 @@ async function loadMcp() {
     ['是否启用', d.enabled ? '✅ 启用' : '❌ 关闭'],
     ['管理连接端点', base + '/mcp/admin'],
     ['用户连接端点', base + '/mcp/tools'],
-    ['管理 token', d.admin_set ? '✅ 已设置' : '⚠️ 未设置（点下方重置）'],
-    ['用户 token', d.user_set ? '✅ 已设置' : '⚠️ 未设置（点下方重置）'],
+    ['管理 token', d.admin_set
+      ? '✅ 已设置（重置走部署机命令行：kanzi-deployer.exe --mcp-reset-admin）'
+      : '⚠️ 未设置（重启后自动生成并打印到日志）'],
+    ['用户数', (d.users || []).length + ' 个'],
     ['请求体上限', (d.max_body_mb || 200) + ' MB'],
   ];
   box.innerHTML = '<table class="tbl"><tbody>' +
-    rows.map(([k, v]) => `<tr><td style="width:140px">${k}</td><td>${v}</td></tr>`).join('') +
+    rows.map(([k, v]) => `<tr><td style="width:200px">${k}</td><td>${v}</td></tr>`).join('') +
     '</tbody></table>';
 
   box.innerHTML += `<div class="wiz-group">
@@ -743,40 +745,88 @@ async function loadMcp() {
   "mcpServers": {
     "deployer-admin": {
       "url": "${base}/mcp/admin",
-      "headers": { "Authorization": "Bearer &lt;admin_token&gt;" }
+      "headers": { "Authorization": "Bearer <管理token>" }
     },
     "deployer-tools": {
       "url": "${base}/mcp/tools",
-      "headers": { "Authorization": "Bearer &lt;user_token&gt;" }
+      "headers": { "Authorization": "Bearer <某个用户token>" }
     }
   }
 }</pre>
-    <p class="muted">重置 token 后会自动复制新 token 到剪贴板。</p>
+    <p class="muted">每个用户一个独立 token；重置某用户 token 后旧 token 立即失效。</p>
   </div>`;
+
+  // 用户列表
+  const ub = $('mcp-users');
+  const users = d.users || [];
+  if (!users.length) {
+    ub.innerHTML = '<p class="muted">暂无用户，点上方「添加用户」创建（新 token 会自动复制到剪贴板）。</p>';
+    return;
+  }
+  ub.innerHTML = '<table class="tbl"><thead><tr><th>用户名</th><th>token</th><th style="width:200px">操作</th></tr></thead><tbody>' +
+    users.map(u => `<tr>
+      <td>${u.name}</td>
+      <td>${u.token_set ? '✅ 已设置' : '⚠️ 未设置'}</td>
+      <td>
+        <button class="btn btn-sm" onclick="resetMcpUser('${u.name}')">重置 token</button>
+        <button class="btn btn-sm btn-warn" onclick="delMcpUser('${u.name}')">删除</button>
+      </td>
+    </tr>`).join('') +
+    '</tbody></table>';
 }
 
-async function resetMcpToken(role) {
+async function addMcpUser() {
+  const name = ($('mcp-user-name') || {}).value ? $('mcp-user-name').value.trim() : '';
   const hint = $('mcp-hint');
   if (hint) hint.textContent = '';
-  const label = role === 'admin' ? '管理' : '用户';
-  const r = await call('POST', '/api/mcp/reset', { role });
-  if (!r.ok) {
-    if (hint) hint.textContent = r.error || '重置失败';
-    return toast(r.error || '重置失败', 'err');
+  if (!name) {
+    if (hint) hint.textContent = '请输入用户名';
+    return toast('请输入用户名', 'err');
   }
-  const tok = (r.data || {})[role + '_token'];
+  const r = await call('POST', '/api/mcp/user/add', { name });
+  if (!r.ok) {
+    if (hint) hint.textContent = r.error || '添加失败';
+    return toast(r.error || '添加失败', 'err');
+  }
+  const tok = (r.data || {}).token;
   if (tok) {
     try { await navigator.clipboard.writeText(tok); } catch (e) { /* 剪贴板可能不可用 */ }
   }
   openModal({
-    title: label + ' token 已重置',
-    html: `<p>新的 ${label} token（已复制到剪贴板）：</p>
+    title: '用户 ' + name + ' 已添加',
+    html: `<p>用户 <b>${name}</b> 的 token（已复制到剪贴板）：</p>
           <pre style="user-select:all;word-break:break-all">${tok || '（未知）'}</pre>
-          <p class="muted">请妥善保管，只在需要接入的 AI 客户端里配置。
-          管理连接 token 泄露可改动部署，务必只给信任方。</p>`,
+          <p class="muted">把这个 token 给对应的 AI 客户端，配到用户连接（/mcp/tools）。</p>`,
+    okText: '知道了',
+  });
+  toast('已添加并复制', 'ok');
+  $('mcp-user-name').value = '';
+  await loadMcp();
+}
+
+async function resetMcpUser(name) {
+  const r = await call('POST', '/api/mcp/user/reset', { name });
+  if (!r.ok) return toast(r.error || '重置失败', 'err');
+  const tok = (r.data || {}).token;
+  if (tok) {
+    try { await navigator.clipboard.writeText(tok); } catch (e) { /* ignore */ }
+  }
+  openModal({
+    title: '用户 ' + name + ' 的 token 已重置',
+    html: `<p>新 token（已复制到剪贴板）：</p>
+          <pre style="user-select:all;word-break:break-all">${tok || '（未知）'}</pre>
+          <p class="muted">旧 token 立即失效，请把新 token 给对应的 AI 客户端。</p>`,
     okText: '知道了',
   });
   toast('已重置并复制', 'ok');
+  await loadMcp();
+}
+
+async function delMcpUser(name) {
+  if (!confirm('确定删除用户 ' + name + ' 吗？其 token 立即失效，且无法查看该用户触发的任务。')) return;
+  const r = await call('POST', '/api/mcp/user/delete', { name });
+  if (!r.ok) return toast(r.error || '删除失败', 'err');
+  toast('已删除用户 ' + name, 'ok');
   await loadMcp();
 }
 

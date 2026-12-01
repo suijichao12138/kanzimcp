@@ -40,8 +40,11 @@ def _error(code: int, message: str, req_id=None) -> dict:
     return {"jsonrpc": "2.0", "id": req_id, "error": {"code": code, "message": message}}
 
 
-def handle_request(raw: bytes, role: str, registry, ctx) -> dict | None:
-    """处理一个 JSON-RPC 请求。返回响应 dict；通知类（无 id）返回 None（不响应）。"""
+def handle_request(raw: bytes, role: str, registry, ctx, identity: str = "web") -> dict | None:
+    """处理一个 JSON-RPC 请求。返回响应 dict；通知类（无 id）返回 None（不响应）。
+
+    role: "admin" | "user"（端点角色）；identity: 认证身份（"admin" / 用户名）。
+    """
     try:
         req = json.loads(raw.decode("utf-8"))
     except Exception:
@@ -86,7 +89,7 @@ def handle_request(raw: bytes, role: str, registry, ctx) -> dict | None:
         if tool is None or (tool.role not in (role, "both")):
             return _error(METHOD_NOT_FOUND, f"Unknown tool: {name}", req_id)
         try:
-            result = tool.handler(ctx, args)
+            result = tool.handler(ctx, args, identity)
             if not isinstance(result, dict):
                 result = {"ok": True, "data": result}
             return {"jsonrpc": "2.0", "id": req_id, "result": {
