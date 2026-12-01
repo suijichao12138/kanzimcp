@@ -16,6 +16,7 @@ from urllib.parse import urlparse, parse_qs
 from . import api, auth
 from . import skills_api
 from . import scan_api
+from mcp import transport as mcp_transport
 
 # 运行期上下文（配置 / 路径 / 状态），由 deployer.py 注入
 CTX = None
@@ -183,6 +184,12 @@ class Handler(BaseHTTPRequestHandler):
         u = urlparse(self.path)
         path, qs = u.path, parse_qs(u.query)
 
+        # MCP 端点（/mcp/admin、/mcp/tools）：独立 Bearer 认证，不走网页 Basic Auth
+        if path.startswith("/mcp/"):
+            code, ctype, body = mcp_transport.handle_get(path, self.headers, CTX)
+            self._send(code, body, ctype)
+            return
+
         if path in ("/", "/index.html"):
             return self._serve_static("index.html")
 
@@ -251,6 +258,26 @@ class Handler(BaseHTTPRequestHandler):
         return self._json(code, body)
 
     def do_POST(self):
+        path = urlparse(self.path).path
+
+        # MCP 端点：独立 Bearer 认证；按原始字节读 body（不经过网页的 JSON 解析）
+        if path.startswith("/mcp/"):
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                n = 0
+            max_mb = int((CTX.cfg.get("mcp") or {}).get("max_body_mb") or 200)
+            if n > max_mb * 1024 * 1024:
+                code, ctype, body = 413, "application/json; charset=utf-8", (
+                    b'{"jsonrpc":"2.0","id":null,'
+                    b'"error":{"code":-32603,"message":"request too large"}}')
+            else:
+                raw = self.rfile.read(n) if n > 0 else b""
+                code, ctype, body = mcp_transport.handle_post(
+                    path, self.headers, raw, CTX)
+            self._send(code, body, ctype)
+            return
+
         if not self._authed():
             return self._deny()
         path = urlparse(self.path).path

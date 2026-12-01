@@ -241,6 +241,13 @@ def main():
     except Exception as e:                                   # noqa: BLE001
         log.warning(f"健康监控启动失败: {e}")
 
+    # ── MCP 接入：首次启动确保 admin/user token 已生成（打印明文，只存 sha256）──
+    try:
+        from mcp import auth as mcpauth
+        mcpauth.ensure_tokens(ctx)
+    except Exception as e:                                 # noqa: BLE001
+        log.warning(f"MCP 初始化失败: {e}")
+
     # ── Web 服务 ──
     if not args.no_web:
         try:

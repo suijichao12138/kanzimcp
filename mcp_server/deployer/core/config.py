@@ -63,6 +63,15 @@ DEFAULT_CONFIG = {
         "port": 9100,
         "auth": {"enabled": True, "user": "admin", "password_sha256": ""},
     },
+    # MCP 接入（其他 AI 通过标准 MCP 协议驱动 deployer）
+    # 两个端点：/mcp/admin（管理连接）+ /mcp/tools（用户连接）
+    # token 只存 SHA-256（mcp/auth.py），明文在首次启动时打印到日志
+    "mcp": {
+        "enabled": True,
+        "admin_token_sha256": "",
+        "user_token_sha256": "",
+        "max_body_mb": 200,      # tools/call 请求体上限（代码上传 base64 膨胀）
+    },
     # 组件健康监控：relay / http / feishu 挂了或端口不通 → 飞书通知（只通知不重启）
     # 状态变化才通知（挂了发一条、恢复了发一条），持续挂着不重复发。
     "monitor": {
