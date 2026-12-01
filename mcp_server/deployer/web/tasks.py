@@ -15,10 +15,11 @@ _KEEP = 50          # 最多保留最近 50 条任务记录
 
 
 class Task:
-    def __init__(self, kind: str, title: str):
+    def __init__(self, kind: str, title: str, owner: str = "web"):
         self.id = uuid.uuid4().hex[:12]
         self.kind = kind
         self.title = title
+        self.owner = owner             # "web" / "admin" / "user"（MCP 任务隔离）
         self.status = "pending"          # pending / running / success / failed
         self.step = ""
         self.percent = 0
@@ -53,6 +54,7 @@ class Task:
         with self._lock:
             return {
                 "id": self.id, "kind": self.kind, "title": self.title,
+                "owner": self.owner,
                 "status": self.status, "step": self.step,
                 "percent": self.percent, "detail": self.detail,
                 "log": list(self.log[-50:]),
@@ -71,9 +73,9 @@ def _gc():
             _TASKS.pop(tid, None)
 
 
-def start(kind: str, title: str, fn) -> Task:
+def start(kind: str, title: str, fn, owner: str = "web") -> Task:
     """起一个后台任务。fn(task) 是任务体，内部应调 task.update()/done()。"""
-    task = Task(kind, title)
+    task = Task(kind, title, owner=owner)
     with _LOCK:
         _TASKS[task.id] = task
     _gc()
@@ -92,10 +94,15 @@ def start(kind: str, title: str, fn) -> Task:
     return task
 
 
-def get(task_id: str) -> dict | None:
+def get(task_id: str, owner: str | None = None) -> dict | None:
     with _LOCK:
         t = _TASKS.get(task_id)
-    return t.to_dict() if t else None
+    if t is None:
+        return None
+    # 任务隔离：指定 owner 时只能查到自己（或同角色的）任务
+    if owner and t.owner != owner:
+        return None
+    return t.to_dict()
 
 
 def latest(limit: int = 10) -> list:

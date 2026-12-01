@@ -560,8 +560,11 @@ def _watch_build_and_copy(ctx, task_id: str) -> None:
 
 # ══════════════════════ 执行检查 ══════════════════════
 
-def start_scan(ctx, body: dict) -> tuple:
-    """POST /api/project/scan — 检查 / 重新检查。body: {id, ai_check}。"""
+def start_scan(ctx, body: dict, owner: str = "web") -> tuple:
+    """POST /api/project/scan — 检查 / 重新检查。body: {id, ai_check}。
+
+    owner: 任务归属（"web" 网页 / "user" MCP 用户连接），用于任务隔离。
+    """
     pid = _safe_id((body or {}).get("id", ""))
     if not pid:
         return _err("工程 id 非法")
@@ -669,7 +672,8 @@ def start_scan(ctx, body: dict) -> tuple:
             _save_meta(d, meta)
             task.done(False, "检查失败（返回码 %s）" % proc.returncode)
 
-    t = tasks.start("scan", "代码检查: %s" % meta.get("name", pid), job)
+    t = tasks.start("scan", "代码检查: %s" % meta.get("name", pid), job,
+                    owner=owner)
     return _ok({"task_id": t.id, "id": pid})
 
 

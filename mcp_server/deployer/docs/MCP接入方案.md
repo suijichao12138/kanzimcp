@@ -5,7 +5,7 @@
 >
 > **实施状态**
 > - ✅ 阶段 1（2026-12-01）：`mcp/` 骨架（protocol/transport/registry/auth）+ admin 核心 8 工具（status/check_update/upgrade/deploy/restart/task_status/logs/env），真实 HTTP 链路测试通过；
-> - ⏳ 阶段 2：user 工具集（代码检查 + 产物下载）+ 任务 owner 隔离；
+> - ✅ 阶段 2（2026-12-01）：user 工具集 10 个（代码检查 7 + 产物下载 2 + 任务查询 1）+ 任务 owner 隔离（user 只能查自己触发的任务），端到端测试通过；
 > - ⏳ 阶段 3：admin 补齐（配置页/设置页/技能/产物编译/工具部署）+ token 管理网页 + 文档 + 打包。
 
 ---
