@@ -51,13 +51,21 @@ def _project_scan(ctx, args, identity="web"):
 
 
 def _project_report(ctx, args, identity="web"):
-    """取检查报告。project_id + name（report.html/scan_result.json/summary.md/coverage.html）。
+    """取检查报告（供 AI 分析）：分页 + 过滤，避免几千条撑爆上下文。
 
-    scan_result.json → 解析成结构化对象；summary.md → 全文；
-    html 报告 → 返回内容预览（超过 100KB 截断，提示浏览器查看完整版）。
+    name 默认 scan_result.json；也可取 ai_findings.json（AI 审查结果，
+    独立文件不与静态问题混）。参数：
+      offset/limit 分页；sev 过滤（error/warning/note）；tool 过滤；
+      spec 过滤（规范条款如 YB-No.22）；file 过滤（文件名）；
+      summary_only=true 只返回统计不返回明细。
     """
     pid = (args or {}).get("project_id") or ""
     name = (args or {}).get("name") or "scan_result.json"
+    if name not in (
+        "scan_result.json", "ai_findings.json", "ai_meta.json",
+        "summary.md", "report.html", "coverage.html",
+    ):
+        return {"ok": False, "error": f"不支持的报告类型: {name}"}
     code, out = scan_api.report_path(ctx, pid, name)
     if code != 200:
         return out
@@ -68,23 +76,106 @@ def _project_report(ctx, args, identity="web"):
     except Exception as e:                                 # noqa: BLE001
         return {"ok": False, "error": f"读取报告失败: {e}"}
 
-    size = len(data)
-    if name == "scan_result.json":
+    # ── JSON 类：结构化分页/过滤 ──
+    if name.endswith(".json"):
         try:
             items = json.loads(data.decode("utf-8"))
-            return {"ok": True, "data": {
-                "name": name, "size": size, "count": len(items),
-                "items": items,
-            }}
         except Exception as e:                             # noqa: BLE001
-            return {"ok": True, "data": {"name": name, "size": size,
-                                         "text": data.decode("utf-8", "replace")}}
+            return {"ok": True, "data": {"name": name,
+                                         "size": len(data),
+                                         "text": data.decode("utf-8", "replace")[:200000]}}
+        if not isinstance(items, list):
+            items = [items]  # ai_meta.json 是对象，包成列表展示
+        # 过滤
+        sev = (args or {}).get("sev") or ""
+        tool = (args or {}).get("tool") or ""
+        spec = (args or {}).get("spec") or ""
+        file = (args or {}).get("file") or ""
+        if sev:
+            items = [x for x in items if str(x.get("sev", "")) == sev]
+        if tool:
+            items = [x for x in items if str(x.get("tool", "")) == tool]
+        if spec:
+            items = [x for x in items if str(x.get("spec", "")) == spec]
+        if file:
+            items = [x for x in items if file in str(x.get("file", ""))]
+
+        total = len(items)
+        # 统计（summary_only 或总是附带）
+        by_sev, by_tool, by_file = {}, {}, {}
+        for x in items:
+            by_sev[str(x.get("sev", ""))] = by_sev.get(str(x.get("sev", "")), 0) + 1
+            by_tool[str(x.get("tool", ""))] = by_tool.get(str(x.get("tool", "")), 0) + 1
+            f = str(x.get("file", ""))
+            by_file[f] = by_file.get(f, 0) + 1
+        stats = {
+            "total": total,
+            "by_sev": dict(sorted(by_sev.items(), key=lambda kv: -kv[1])),
+            "by_tool": dict(sorted(by_tool.items(), key=lambda kv: -kv[1])),
+            "by_file": dict(sorted(by_file.items(), key=lambda kv: -kv[1])[:15]),
+        }
+        if (args or {}).get("summary_only"):
+            return {"ok": True, "data": {"name": name, "stats": stats,
+                                         "items": [], "count": 0}}
+        # 分页
+        offset = int((args or {}).get("offset") or 0)
+        limit = int((args or {}).get("limit") or 100)
+        page = items[offset:offset + limit]
+        return {"ok": True, "data": {
+            "name": name,
+            "stats": stats,
+            "offset": offset, "limit": limit,
+            "returned": len(page), "count": total,
+            "items": page,
+            "has_more": offset + len(page) < total,
+        }}
+
+    # ── 文本类（summary.md / report.html / coverage.html） ──
     text = data.decode("utf-8", "replace")
-    truncated = size > 100 * 1024
+    truncated = len(data) > 200 * 1024
     if truncated:
-        text = text[:100 * 1024] + "\n...[已截断，完整报告请在浏览器打开查看]"
-    return {"ok": True, "data": {"name": name, "size": size,
+        text = text[:200 * 1024] + "\n...[已截断，完整报告用 scan_report_download 获取]"
+    return {"ok": True, "data": {"name": name, "size": len(data),
                                  "truncated": truncated, "text": text}}
+
+
+def _report_download(ctx, args, identity="web"):
+    """下载完整报告文件（base64 返回，AI 写盘保存用于回报）。
+
+    name: scan_result.json / ai_findings.json / ai_meta.json /
+          summary.md / report.html / coverage.html / scan_result.csv
+    完整返回不截断；文件大（>50MB）提示用网页下载。
+    """
+    pid = (args or {}).get("project_id") or ""
+    name = (args or {}).get("name") or "scan_result.json"
+    code, out = scan_api.report_path(ctx, pid, name)
+    if code != 200:
+        return out
+    path = out.get("data", {}).get("path") or ""
+    try:
+        data = open(path, "rb").read()
+    except Exception as e:                                 # noqa: BLE001
+        return {"ok": False, "error": f"读取报告失败: {e}"}
+    if len(data) > 50 * 1024 * 1024:
+        return {"ok": False,
+                "error": "报告超过 50MB，MCP 传输吃力，请在浏览器打开报告页下载"}
+    return {"ok": True, "data": {
+        "name": name,
+        "size": len(data),
+        "mime": _REPORT_MIME.get(name, "application/octet-stream"),
+        "data_b64": base64.b64encode(data).decode("ascii"),
+    }}
+
+
+_REPORT_MIME = {
+    "scan_result.json": "application/json",
+    "ai_findings.json": "application/json",
+    "ai_meta.json": "application/json",
+    "summary.md": "text/markdown",
+    "report.html": "text/html",
+    "coverage.html": "text/html",
+    "scan_result.csv": "text/csv",
+}
 
 
 def _project_delete(ctx, args, identity="web"):
@@ -174,11 +265,31 @@ def register_user_tools() -> None:
       _project_scan, long_task=True)
 
     r("user", "scan_project_report",
-      "取检查报告。name: scan_result.json（结构化问题列表，默认）/ summary.md / report.html / coverage.html。",
+      "取检查报告（供 AI 分析，分页+过滤避免几千条撑爆上下文）。"
+      "name: scan_result.json(默认)/ai_findings.json/ai_meta.json/summary.md。"
+      "参数：offset/limit 分页、sev 过滤(error/warning/note)、tool/spec/file 过滤、"
+      "summary_only=true 只要统计。返回 stats(总数/按级别/按工具/按文件) + 当前页 items。"
+      "完整文件用 scan_report_download 获取。",
       _obj(project_id={"type": "string", "description": "工程 id"},
            name={"type": "string",
-                 "description": "报告名：scan_result.json / summary.md / report.html / coverage.html"}),
+                 "description": "报告名：scan_result.json(默认) / ai_findings.json / ai_meta.json / summary.md"},
+           offset={"type": "number", "description": "分页偏移，默认 0"},
+           limit={"type": "number", "description": "每页条数，默认 100"},
+           sev={"type": "string", "description": "过滤严重级：error / warning / note"},
+           tool={"type": "string", "description": "过滤工具：cppcheck / clang-tidy / flawfinder 等"},
+           spec={"type": "string", "description": "过滤规范条款：如 YB-No.22"},
+           file={"type": "string", "description": "过滤文件名（子串匹配）"},
+           summary_only={"type": "boolean", "description": "只返回统计不返回明细"}),
       _project_report)
+
+    r("user", "scan_report_download",
+      "下载完整报告文件（base64 返回，AI 写盘保存用于报告回报）。"
+      "name: scan_result.json / ai_findings.json / ai_meta.json / summary.md / "
+      "report.html / coverage.html / scan_result.csv。完整不截断，>50MB 提示网页下载。",
+      _obj(project_id={"type": "string", "description": "工程 id"},
+           name={"type": "string",
+                 "description": "报告名：scan_result.json / ai_findings.json / ai_meta.json / summary.md / report.html / coverage.html / scan_result.csv"}),
+      _report_download)
 
     r("user", "scan_project_delete",
       "删除工程（代码 + 报告）。检查中不可删。",

@@ -474,15 +474,19 @@ document.querySelectorAll('thead th').forEach(th=>{
     render();};
 });
 document.getElementById('csv').onclick=()=>{
+  // 导出全量（不受当前过滤/排序影响）：报告回报需要完整数据
   const head=['工具','级别','文件','行号','规则','描述','CWE','规范'];
-  const rows=list.map(x=>[x.tool,x.sev,x.file,x.line,x.check,x.msg,x.cwe,x.spec]);
+  const rows=ITEMS.map(x=>[x.tool,x.sev,x.file,x.line,x.check,x.msg,x.cwe,x.spec]);
   const csv=[head,...rows].map(r=>r.map(v=>{
     const s=String(v==null?'':v);
     return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
   }).join(',')).join('\r\n');
   const b=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a');
-  a.href=URL.createObjectURL(b);a.download='scan_result.csv';a.click();
+  a.href=URL.createObjectURL(b);a.download='scan_result.csv';
+  // 必须 append 到 body 再 click，否则部分浏览器（iframe 预览/新版 Chrome）不触发下载
+  document.body.appendChild(a);a.click();
+  setTimeout(()=>{document.body.removeChild(a);URL.revokeObjectURL(a.href);},100);
 };
 renderStats();render();
 </script>
@@ -649,7 +653,10 @@ document.getElementById('csv').onclick=()=>{
   }).join(',')).join('\r\n');
   const b=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a');
-  a.href=URL.createObjectURL(b);a.download='coverage.csv';a.click();
+  a.href=URL.createObjectURL(b);a.download='coverage.csv';
+  // 必须 append 到 body 再 click，否则部分浏览器不触发下载
+  document.body.appendChild(a);a.click();
+  setTimeout(()=>{document.body.removeChild(a);URL.revokeObjectURL(a.href);},100);
 };
 rs();rr();
 </script>

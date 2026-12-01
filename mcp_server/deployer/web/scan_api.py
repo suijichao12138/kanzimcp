@@ -46,6 +46,9 @@ _REPORT_FILES = {
     "coverage.html": "text/html; charset=utf-8",
     "summary.md": "text/markdown; charset=utf-8",
     "scan_result.json": "application/json; charset=utf-8",
+    "ai_findings.json": "application/json; charset=utf-8",
+    "ai_meta.json": "application/json; charset=utf-8",
+    "scan_result.csv": "text/csv; charset=utf-8",
 }
 
 
