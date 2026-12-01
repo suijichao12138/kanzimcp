@@ -176,6 +176,20 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", "0")
         self.end_headers()
 
+    def _send_unauthorized(self):
+        """MCP 端点的 401：带 Bearer 挑战头（MCP Streamable HTTP 规范）。"""
+        body = b'{"jsonrpc":"2.0","id":null,"error":{"code":-32001,"message":"unauthorized"}}'
+        self.send_response(401)
+        self.send_header("WWW-Authenticate", 'Bearer realm="kanzi-deployer-mcp"')
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        try:
+            self.wfile.write(body)
+        except Exception:                                # noqa: BLE001
+            pass
+
     def log_message(self, fmt, *args):
         pass        # 静音，避免刷屏（自己的日志走 logging）
 
@@ -187,7 +201,10 @@ class Handler(BaseHTTPRequestHandler):
         # MCP 端点（/mcp/admin、/mcp/tools）：独立 Bearer 认证，不走网页 Basic Auth
         if path.startswith("/mcp/"):
             code, ctype, body = mcp_transport.handle_get(path, self.headers, CTX)
-            self._send(code, body, ctype)
+            if code == 401:
+                self._send_unauthorized()
+            else:
+                self._send(code, body, ctype)
             return
 
         if path in ("/", "/index.html"):
@@ -283,7 +300,12 @@ class Handler(BaseHTTPRequestHandler):
                 raw = self.rfile.read(n) if n > 0 else b""
                 code, ctype, body = mcp_transport.handle_post(
                     path, self.headers, raw, CTX)
-            self._send(code, body, ctype)
+            if code == 401:
+                # MCP Streamable HTTP 规范：401 必须带 WWW-Authenticate 挑战头，
+                # 客户端据此识别 Bearer 认证（缺此头时部分客户端误判为 OAuth/未知认证）
+                self._send_unauthorized()
+            else:
+                self._send(code, body, ctype)
             return
 
         if not self._authed():
