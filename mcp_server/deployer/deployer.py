@@ -35,7 +35,7 @@ from core.paths import Paths               # noqa: E402
 
 log = logging.getLogger("deployer")
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 
 
 # ══════════════ 运行期上下文 ══════════════

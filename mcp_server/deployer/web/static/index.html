@@ -24,6 +24,7 @@
   <button class="tab" data-tab="config">配置</button>
   <button class="tab" data-tab="skills">Skills</button>
   <button class="tab" data-tab="logs">日志</button>
+  <button class="tab" data-tab="mcp">MCP 接入</button>
   <button class="tab" data-tab="settings">设置</button>
 </nav>
 
@@ -223,6 +224,23 @@
 </section>
 
 <!-- ══════════ 设置 ══════════ -->
+<section id="tab-mcp" class="panel">
+  <div class="card">
+    <div class="card-head"><h2>MCP 接入</h2></div>
+    <p class="muted">让其他 AI 通过标准 MCP 协议接入 deployer。两个端点：</p>
+    <ul class="muted" style="margin:8px 0">
+      <li><b>管理连接</b> <code>/mcp/admin</code> — 升级/部署/配置/设置/工具部署/产物编译/技能（admin_token）</li>
+      <li><b>用户连接</b> <code>/mcp/tools</code> — 代码检查 + 下载已编译产物（user_token）</li>
+    </ul>
+    <div id="mcp-body"><p class="muted">加载中…</p></div>
+    <div class="row">
+      <button class="btn" onclick="resetMcpToken('admin')">重置管理 token</button>
+      <button class="btn" onclick="resetMcpToken('user')">重置用户 token</button>
+      <span id="mcp-hint" class="muted"></span>
+    </div>
+  </div>
+</section>
+
 <section id="tab-settings" class="panel">
   <div class="card">
     <div class="card-head"><h2>部署管理器设置</h2></div>

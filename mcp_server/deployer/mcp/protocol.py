@@ -33,7 +33,7 @@ INTERNAL_ERROR = -32603
 # MCP 扩展错误码
 UNAUTHORIZED = -32001
 
-SERVER_INFO = {"name": "kanzi-deployer", "version": "1.0.0"}
+SERVER_INFO = {"name": "kanzi-deployer", "version": "1.1.0"}
 
 
 def _error(code: int, message: str, req_id=None) -> dict:
@@ -83,7 +83,7 @@ def handle_request(raw: bytes, role: str, registry, ctx) -> dict | None:
         if not isinstance(args, dict):
             args = {}
         tool = registry.get(name)
-        if tool is None or tool.role != role:
+        if tool is None or (tool.role not in (role, "both")):
             return _error(METHOD_NOT_FOUND, f"Unknown tool: {name}", req_id)
         try:
             result = tool.handler(ctx, args)

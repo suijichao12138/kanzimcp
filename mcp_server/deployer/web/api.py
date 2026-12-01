@@ -719,6 +719,43 @@ def artifact_download(ctx, name: str) -> tuple:
                 "size": f.stat().st_size})
 
 
+# ══════════════ MCP 接入（token 管理） ══════════════
+
+def mcp_get(ctx) -> tuple:
+    """GET /api/mcp — MCP 接入状态（不返回 token 明文）。"""
+    m = ctx.cfg.get("mcp") or {}
+    return _ok({
+        "enabled": bool(m.get("enabled", True)),
+        "admin_set": bool(m.get("admin_token_sha256")),
+        "user_set": bool(m.get("user_token_sha256")),
+        "max_body_mb": int(m.get("max_body_mb") or 200),
+    })
+
+
+def mcp_reset(ctx, body: dict) -> tuple:
+    """POST /api/mcp/reset — 重置 token，返回明文（一次性显示）。
+
+    body: {"role": "admin" | "user" | "both"}
+    """
+    from mcp import auth as mcpauth
+    role = (body or {}).get("role", "")
+    if role not in ("admin", "user", "both"):
+        return _err(f"非法 role: {role}", 400)
+    m = ctx.cfg.get("mcp") or {}
+    new_plain = {}
+    if role in ("admin", "both"):
+        tok = mcpauth.gen_token()
+        m["admin_token_sha256"] = mcpauth.hash_token(tok)
+        new_plain["admin_token"] = tok
+    if role in ("user", "both"):
+        tok = mcpauth.gen_token()
+        m["user_token_sha256"] = mcpauth.hash_token(tok)
+        new_plain["user_token"] = tok
+    cfgmod.save(ctx.cfg_path, ctx.cfg)
+    ctx.reload_cfg()
+    return _ok({"reset": role, **new_plain})
+
+
 def _now() -> str:
     import time
     return time.strftime("%Y-%m-%d %H:%M:%S")

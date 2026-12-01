@@ -185,7 +185,7 @@ def register_user_tools() -> None:
       _obj(project_id={"type": "string", "description": "工程 id"}),
       _project_delete)
 
-    r("user", "deployer_artifact_list",
+    r("both", "deployer_artifact_list",
       "列出可下载的已编译产物（nlp_worker / KzMCPChatPlugin 插件）+ 是否已编译。",
       _obj(), _artifact_list)
 

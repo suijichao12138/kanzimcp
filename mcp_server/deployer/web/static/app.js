@@ -71,6 +71,7 @@ function goTab(name) {
   if (name === 'config') loadConfig();
   if (name === 'skills') loadSkills();
   if (name === 'scan') loadProjects();
+  if (name === 'mcp') loadMcp();
   if (name === 'overview') refreshStatus();
   window.scrollTo(0, 0);
 }
@@ -710,6 +711,75 @@ async function testNotify() {
   hint.textContent = r.ok ? (r.data.detail || '已发送') : (r.error || '失败');
   toast(r.ok ? '通知已发送' : (r.error || '发送失败'), r.ok ? 'ok' : 'err');
 }
+
+// ══════════ MCP 接入 ══════════
+
+async function loadMcp() {
+  const box = $('mcp-body');
+  if (!box) return;
+  const r = await call('GET', '/api/mcp');
+  if (!r.ok) {
+    box.innerHTML = '<p class="muted">加载失败: ' + (r.error || '') + '</p>';
+    return;
+  }
+  const d = r.data || {};
+  const port = (typeof location !== 'undefined' && location.port) || '9100';
+  const base = location.protocol + '//' + location.hostname + ':' + port;
+  const rows = [
+    ['是否启用', d.enabled ? '✅ 启用' : '❌ 关闭'],
+    ['管理连接端点', base + '/mcp/admin'],
+    ['用户连接端点', base + '/mcp/tools'],
+    ['管理 token', d.admin_set ? '✅ 已设置' : '⚠️ 未设置（点下方重置）'],
+    ['用户 token', d.user_set ? '✅ 已设置' : '⚠️ 未设置（点下方重置）'],
+    ['请求体上限', (d.max_body_mb || 200) + ' MB'],
+  ];
+  box.innerHTML = '<table class="tbl"><tbody>' +
+    rows.map(([k, v]) => `<tr><td style="width:140px">${k}</td><td>${v}</td></tr>`).join('') +
+    '</tbody></table>';
+
+  box.innerHTML += `<div class="wiz-group">
+    <h3>客户端接入示例（MCP 配置）</h3>
+    <pre style="font-size:12px;overflow-x:auto">{
+  "mcpServers": {
+    "deployer-admin": {
+      "url": "${base}/mcp/admin",
+      "headers": { "Authorization": "Bearer &lt;admin_token&gt;" }
+    },
+    "deployer-tools": {
+      "url": "${base}/mcp/tools",
+      "headers": { "Authorization": "Bearer &lt;user_token&gt;" }
+    }
+  }
+}</pre>
+    <p class="muted">重置 token 后会自动复制新 token 到剪贴板。</p>
+  </div>`;
+}
+
+async function resetMcpToken(role) {
+  const hint = $('mcp-hint');
+  if (hint) hint.textContent = '';
+  const label = role === 'admin' ? '管理' : '用户';
+  const r = await call('POST', '/api/mcp/reset', { role });
+  if (!r.ok) {
+    if (hint) hint.textContent = r.error || '重置失败';
+    return toast(r.error || '重置失败', 'err');
+  }
+  const tok = (r.data || {})[role + '_token'];
+  if (tok) {
+    try { await navigator.clipboard.writeText(tok); } catch (e) { /* 剪贴板可能不可用 */ }
+  }
+  openModal({
+    title: label + ' token 已重置',
+    html: `<p>新的 ${label} token（已复制到剪贴板）：</p>
+          <pre style="user-select:all;word-break:break-all">${tok || '（未知）'}</pre>
+          <p class="muted">请妥善保管，只在需要接入的 AI 客户端里配置。
+          管理连接 token 泄露可改动部署，务必只给信任方。</p>`,
+    okText: '知道了',
+  });
+  toast('已重置并复制', 'ok');
+  await loadMcp();
+}
+
 
 // ══════════ 日志 ══════════
 

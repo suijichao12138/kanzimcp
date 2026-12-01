@@ -10,7 +10,7 @@ tools/list 按当前连接角色过滤；后续新增工具只需 register() 一
 class Tool:
     def __init__(self, role: str, name: str, description: str,
                  input_schema: dict, handler, long_task: bool = False):
-        self.role = role                # "admin" | "user"
+        self.role = role                # "admin" | "user" | "both"（两边都可见）
         self.name = name
         self.description = description
         self.input_schema = input_schema
@@ -39,8 +39,8 @@ def register(role: str, name: str, description: str,
 
 
 def list_for(role: str) -> list:
-    """返回某角色可见的工具列表（MCP tools/list 用）。"""
-    return [t.to_dict() for t in _TOOLS if t.role == role]
+    """返回某角色可见的工具列表（MCP tools/list 用）。role="both" 两边都可见。"""
+    return [t.to_dict() for t in _TOOLS if t.role in (role, "both")]
 
 
 def get(name: str) -> Tool | None:

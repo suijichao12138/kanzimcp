@@ -32,7 +32,7 @@ if exist kanzi-deployer.spec del /q kanzi-deployer.spec
 echo   OK
 
 echo [3/4] Building (about 1-2 minutes) ...
-python -m PyInstaller --clean --onefile --noconsole --name kanzi-deployer --add-data "%~dp0web\static;web\static" --hidden-import core --hidden-import web --paths "%~dp0." "%~dp0deployer.py"
+python -m PyInstaller --clean --onefile --noconsole --name kanzi-deployer --add-data "%~dp0web\static;web\static" --hidden-import core --hidden-import web --hidden-import mcp --paths "%~dp0." "%~dp0deployer.py"
 
 if errorlevel 1 (
     echo.
