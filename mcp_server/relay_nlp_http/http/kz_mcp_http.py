@@ -959,7 +959,11 @@ class HttpMcpServer:
                 return {"jsonrpc": "2.0", "id": req_id, "result": {
                     "content": [{"type": "text",
                                   "text": f"❌ 官方 {client_name} 调用失败: {e}"}]}}
-        return {"jsonrpc": "2.0", "id": req_id, "result": {}}
+        # 未知方法 → 必须返回 -32601，让客户端知道本服务端不支持新协议扩展
+        # (新客户端 mcp-helper 会先发 server/discover，空 result 会让它误判为
+        #  支持但结果为空 → 握手终止；-32601 则正确回退到 initialize 旧流程)
+        return {"jsonrpc": "2.0", "id": req_id,
+                "error": {"code": -32601, "message": "Method not found"}}
 
     async def _handle_jsonrpc(self, req: dict, username: str):
         if not isinstance(req, dict) or "method" not in req:
@@ -1016,7 +1020,10 @@ class HttpMcpServer:
             resp = await handler.relay_request(forward_req)
             return self._maybe_offload_resp(resp, req_id)
 
-        return {"jsonrpc": "2.0", "id": req_id, "result": {}}
+        # 未知方法 → 必须返回 -32601（同官方端点修复：新客户端先发 server/discover，
+        # 空 result 会让它误判为支持但结果为空 → 握手终止；-32601 则回退到 initialize）
+        return {"jsonrpc": "2.0", "id": req_id,
+                "error": {"code": -32601, "message": "Method not found"}}
 
     def _maybe_offload_resp(self, resp: dict, req_id) -> dict:
         """检测 Kanzi 返回是否为大结果(超阈值)，若是则外置成文件并替换返回摘要。
