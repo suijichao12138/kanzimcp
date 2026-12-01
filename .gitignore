@@ -13,3 +13,12 @@ mcp_server/cppCheck/build/
 mcp_server/cppCheck/data/ai_review_clauses.json
 # AI 审查本地配置（可能含 token，敏感勿入库）
 mcp_server/cppCheck/config/ai_review.yaml
+
+# ── deployer 运行时目录（测试/运行产生，勿入库）──
+mcp_server/deployer/conf/
+mcp_server/deployer/data/
+mcp_server/deployer/logs/
+mcp_server/deployer/bin/
+mcp_server/deployer/src/
+mcp_server/deployer/tmp_results/
+mcp_server/deployer/_backup/
