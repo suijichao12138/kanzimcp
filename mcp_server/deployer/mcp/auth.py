@@ -27,11 +27,21 @@ def gen_token(nbytes: int = 24) -> str:
 
 
 def _bearer_token(auth_header: str) -> str:
-    """从 Authorization 头提取 Bearer token。"""
-    if not auth_header or not auth_header.lower().startswith("bearer"):
+    """从 Authorization 头提取 token。
+
+    兼容两种格式（WorkBuddy 等客户端常直接填裸 token）：
+      - "Bearer <token>"（标准）
+      - "<token>"（裸 token）
+    """
+    if not auth_header:
         return ""
-    parts = auth_header.split(None, 1)
-    return parts[1].strip() if len(parts) > 1 else ""
+    h = auth_header.strip()
+    if h.lower().startswith("bearer "):
+        return h.split(None, 1)[1].strip()
+    # 裸 token：整段当作 token（排除 Basic 之类其他 scheme）
+    if h.lower().startswith("basic ") or h.lower().startswith("digest "):
+        return ""
+    return h
 
 
 def verify(role: str, auth_header: str, cfg: dict) -> str | None:
