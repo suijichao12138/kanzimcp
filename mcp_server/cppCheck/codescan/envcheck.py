@@ -298,28 +298,61 @@ def _dir_size(p: Path) -> int:
 
 # ============================================================ 下载：pip 工具
 
-def install_pip_tool(pkg: str, log, force=False) -> bool:
-    """把 pip 包装到 tools/pylibs，二进制在 tools/pylibs/bin。"""
-    d = dirs()
-    py = d["tools"] / "pylibs"
-    bin_dir = py / "bin"
-    spec = PIP_PACKAGES.get(pkg, pkg)
+def _find_pip_binary(pkg: str, py: Path, bin_dir: Path) -> Path | None:
+    """找 pip 装好的工具二进制（bin shim 或 wheel 包内自带）。
 
-    exe_name = pkg.replace("-", "_") if pkg == "clang-format" else pkg
-    # 实际二进制名映射
+    clang-tidy / clang-format 这类自带 LLVM 二进制的包，真实 exe 在
+    wheel 包内（clang_tidy/data/bin/clang-tidy.exe），pip --target 在
+    Windows 上不一定生成 bin/clang-tidy.exe shim —— 只认 bin shim 会
+    导致每次 setup 都误判未安装、反复重装卡住。
+    """
     binmap = {
         "flawfinder": "flawfinder.exe",
         "lizard": "lizard.exe",
         "clang-tidy": "clang-tidy.exe",
         "clang-format": "clang-format.exe",
     }
-    target = bin_dir / binmap.get(pkg, pkg + ".exe")
+    name = binmap.get(pkg, pkg + ".exe")
+    # 1) bin shim
+    t = bin_dir / name
+    if t.exists():
+        return t
+    # 2) wheel 包内自带二进制
+    pkgname = pkg.replace("-", "_")
+    for cand in (py / pkgname / "data" / "bin" / name,
+                 py / pkgname / "bin" / name,
+                 py / pkgname / name):
+        if cand.exists():
+            return cand
+    # 3) 全目录搜索兜底
+    if py.exists():
+        hits = sorted(py.rglob(name))
+        if hits:
+            return hits[0]
+    return None
 
-    if target.exists() and not force:
+
+def install_pip_tool(pkg: str, log, force=False) -> bool:
+    """把 pip 包装到 tools/pylibs，二进制在 tools/pylibs/bin（或 wheel 包内）。"""
+    d = dirs()
+    py = d["tools"] / "pylibs"
+    bin_dir = py / "bin"
+    spec = PIP_PACKAGES.get(pkg, pkg)
+
+    binmap = {
+        "flawfinder": "flawfinder.exe",
+        "lizard": "lizard.exe",
+        "clang-tidy": "clang-tidy.exe",
+        "clang-format": "clang-format.exe",
+    }
+    target = _find_pip_binary(pkg, py, bin_dir)
+
+    if target and not force:
         ok, ver = verify_tool(pkg, target)
         if ok:
             log.ok("%s 已就绪：%s" % (pkg, ver))
             return True
+        log.warn("已有 %s 无法运行，重新安装" % pkg)
 
     py.mkdir(parents=True, exist_ok=True)
 
@@ -346,17 +379,15 @@ def install_pip_tool(pkg: str, log, force=False) -> bool:
         return False
 
     # pip --target 生成的脚本 shebang 指向构建机 Python，Windows 下直接调用
-    # 可能是 .exe wrapper，也可能只是 .py，做双重兜底
-    if not target.exists():
-        cands = list(bin_dir.glob(binmap.get(pkg, pkg + ".exe")))
-        cands += list(py.rglob(binmap.get(pkg, pkg + ".exe")))
-        if cands:
-            target = cands[0]
-
-    ok, ver = verify_tool(pkg, target)
-    if ok:
-        log.ok("%s 安装完成：%s" % (pkg, ver))
-        return True
+    # 可能是 .exe wrapper，也可能只是 .py；也可能是 wheel 包内自带二进制，
+    # 做多重兜底
+    if not target:
+        target = _find_pip_binary(pkg, py, bin_dir)
+    if target:
+        ok, ver = verify_tool(pkg, target)
+        if ok:
+            log.ok("%s 安装完成：%s" % (pkg, ver))
+            return True
 
     # 最后兜底：用 -m 方式验证
     mod = {"clang-format": "clang_format",
