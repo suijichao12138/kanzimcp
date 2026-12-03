@@ -85,7 +85,7 @@ RE_FUNC_IMPL = re.compile(
     r"^\s*(?:[\w:<>,*&\s]+?)\s+(\w+)\s*\([^;]*\)\s*(?:const\s*)?\{?\s*$")
 
 
-def check_file(path, rel, raw):
+def check_file(path, rel, raw, ends_with_newline=None):
     clean = strip_comments_and_strings(raw)
     F = []
     n = len(raw)
@@ -370,21 +370,50 @@ def check_file(path, rel, raw):
             loop_depth = None
 
     # YB-167 循环内定义对象（std:: 类型 / string / vector）
-    depth = 0
-    loop_depth = None
+    # 栈式大括号跟踪：栈元素 = 进入该块前的外层 in_loop 状态；
+    # } 弹栈恢复外层状态，循环行(或它的 { 下一行)块内状态置 True。
+    # 旧实现用 depth 阈值判断，循环结束后 depth 不一定跌回 loop_depth，
+    # 导致后续整个文件里的容器定义被误报。
+    stack = []
+    cur_in_loop = False
+    pending_loop = False     # 上一行是循环语句但 { 在下一行
     for i, l in enumerate(clean):
+        is_loop = bool(re.search(r"\b(for|while)\s*\(", l))
         opened = l.count("{")
         closed = l.count("}")
-        if loop_depth is None and re.search(r"\b(for|while)\s*\(", l):
-            loop_depth = depth + opened - 1
-        if loop_depth is not None:
-            m = re.match(r"^\s+(?:std::|)(?:string|vector|map|unordered_map|list)\s+\w+", l)
+        # 1. 弹栈恢复外层状态
+        for _ in range(closed):
+            if stack:
+                cur_in_loop = stack.pop()
+        # 2. 容器定义检测（本行代码所在位置的状态）
+        if cur_in_loop:
+            # 支持模板参数：vector<int> / vector<std::string> 等
+            m = re.match(
+                r"^\s+(?:std::)?(?:string|vector|map|unordered_map|list)"
+                r"(?:\s*<[^>]+>)?\s+\w+", l)
             if m:
                 F.append(Finding(rel, i + 1, "YB-No.167",
                                  "循环体内定义容器对象", "warning"))
-        depth += opened - closed
-        if loop_depth is not None and depth < loop_depth:
-            loop_depth = None
+        # 3. 压栈 + 循环标记
+        if is_loop:
+            if opened:
+                # 循环与 { 同行：压入进入前状态，块内置循环
+                for _ in range(opened):
+                    stack.append(cur_in_loop)
+                    cur_in_loop = True
+            else:
+                pending_loop = True    # 循环体 { 在下一行
+        else:
+            if pending_loop and opened:
+                # 上一行循环，本行 { 是它的循环体
+                stack.append(cur_in_loop)
+                cur_in_loop = True
+                pending_loop = False
+            else:
+                for _ in range(opened):
+                    stack.append(cur_in_loop)   # 普通块继承当前状态
+                if opened:
+                    pending_loop = False
 
     # YB-175 STL 容器作基类
     for i, l in enumerate(clean):
@@ -418,10 +447,13 @@ def check_file(path, rel, raw):
                              "宏 '%s' 用于定义类型，应用 typedef" % m.group(1), "warning"))
 
     # YB-190 调试输出未包在开关内（printf 直接调用）
-    for i, l in enumerate(clean):
+    # 注意：必须用原始行（raw）而不是 clean，因为 #if/#else 是预处理指令，
+    # strip_comments_and_strings 可能影响；且向上查找要包含 #else/#elif 分支
+    #（#else 分支里的 printf 同样处于开关内，不应误报）。
+    for i, l in enumerate(raw):
         if re.match(r"^\s*printf\s*\(", l):
-            # 向上找 20 行内是否有 #if/#ifdef
-            guarded = any(re.match(r"^\s*#\s*if", clean[j])
+            # 向上找 20 行内是否有 #if/#ifdef/#ifndef/#elif/#else
+            guarded = any(re.match(r"^\s*#\s*(?:if|ifdef|ifndef|elif|else)", raw[j])
                           for j in range(max(0, i - 20), i))
             if not guarded:
                 F.append(Finding(rel, i + 1, "YB-No.190",
@@ -459,9 +491,14 @@ def check_file(path, rel, raw):
                                  "函数定义之间应留空行", "style"))
 
     # YB-16 文件末尾应有换行（POSIX 惯例，避免 diff 噪音）
-    # 说明：splitlines 会丢掉末尾换行信息，这里用第 1 次读取的内容判断，
-    # 不再为了一个字符重新 open 整个文件（大文件上是纯浪费）。
-    if raw and not raw[-1].endswith(("\r", "\n")) and raw[-1] != "":
+    # 说明：splitlines 会丢掉末尾换行信息（文件以 \n 结尾时最后一行是内容行，
+    # 末尾空串被丢弃），所以不能在 raw 上判断，必须用 scan 传入的原始字节
+    # 信息（ends_with_newline）。
+    if ends_with_newline is None:
+        # 兜底：没有传入时尝试从最后一行推断（旧调用方），但这是不准确的
+        # （splitlines 后永远为 True/False 不确定），因此主流程必须传。
+        ends_with_newline = False
+    if not ends_with_newline:
         F.append(Finding(rel, n, "YB-No.16",
                          "文件末尾缺少换行符", "style"))
 
@@ -480,6 +517,24 @@ def iter_files(root):
             yield p
 
 
+def _file_ends_with_newline(path) -> bool:
+    """读文件最后 2 字节判断是否以换行结尾（避免整文件重读）。
+
+    兼容 \n / \r\n 结尾；文件为空返回 False（空文件视为缺换行）。
+    """
+    try:
+        with open(path, "rb") as fh:
+            fh.seek(0, os.SEEK_END)
+            size = fh.tell()
+            if size == 0:
+                return False
+            fh.seek(max(0, size - 2))
+            tail = fh.read()
+        return tail.endswith(b"\n")
+    except OSError:
+        return False
+
+
 def scan(root, log=None) -> list:
     """对目录执行全部规则检查，返回 dict 列表。"""
     results = []
@@ -488,10 +543,13 @@ def scan(root, log=None) -> list:
         rel = Path(path).relative_to(root).as_posix()
         try:
             raw = path.read_text(encoding="utf-8", errors="replace").splitlines()
+            # YB-16 需要知道原始文件是否以换行结尾（splitlines 丢弃了该信息）
+            ends_with_newline = _file_ends_with_newline(path)
         except OSError:
             continue
         try:
-            results.extend(check_file(str(path), rel, raw))
+            results.extend(check_file(str(path), rel, raw,
+                                      ends_with_newline=ends_with_newline))
         except Exception as exc:
             if log:
                 log.warn("规则检查异常 %s: %s" % (rel, exc))

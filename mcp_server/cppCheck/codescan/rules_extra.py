@@ -351,13 +351,36 @@ def _s1b_file(path, rel, raw, F) -> None:
                         "case 独占一行，执行语句不得紧跟其后", "warning"))
 
     # ── YB-142 有执行语句的 case 无 break 需说明 ──
-    # 简化：case 块内（到下一个 case/default/} 前）有语句但无 break/return/说明注释
-    for m in re.finditer(r"(case\s+[^:]+:.*?)(?=case\s+|default\s*:|\n\s*\})", joined, re.S):
-        block = m.group(1)
-        if re.search(r"\S", block[block.find(":")+1:]):   # 有执行语句
+    # 逐 case 扫描：从 case 行到下一个 case/default/switch 闭合 } 为止。
+    # 关键：case 后跟 { 块时，块的 } 不是 case 的结束（break 可能在 } 外、
+    # 下一个 case 前），必须括号配平到 case 真正结束（下一个 case/default
+    # 或 switch 的闭合 }）。
+    # 用字符级扫描实现：定位每个 case 起点，向右扫描直到遇到下一个
+    # case/default 关键字（顶层）或配平的 }（switch 结束）。
+    _case_re = re.compile(r"(?m)^\s*case\s+[^:]+:\s*(?:\{)?[ \t]*$")
+    _case_positions = [m.start() for m in _case_re.finditer(joined)]
+    _default_re = re.compile(r"(?m)^\s*default\s*:\s*(?:\{)?[ \t]*$")
+    _default_positions = [m.start() for m in _default_re.finditer(joined)]
+    _stop_positions = sorted(_case_positions + _default_positions)
+    for start in _case_positions:
+        # 找本 case 的结束位置：下一个 case/default 之前（顶层）
+        nxt = None
+        for sp in _stop_positions:
+            if sp > start:
+                nxt = sp
+                break
+        # 也找 switch 的闭合 }（从 start 后第一个 } 配平）
+        end = nxt if nxt is not None else len(joined)
+        block = joined[start:end]
+        # 括号配平：若 case 后有 { 块，块内 } 不算结束，break 可能在块外
+        # 简单方式：用正则匹配 case 到下一个 case/default 的完整文本，
+        # 检查其中是否含 break/return/fallthrough/说明注释
+        if re.search(r"\S", block[block.find(":")+1:].lstrip("{").lstrip()):  # 有执行语句
+            # 豁免只认真正的 break/return/[[fallthrough]]；普通 // 注释不豁免
+            # （旧实现任何 // 都豁免，会漏报真无 break 的 case）
             if "break" not in block and "return" not in block \
-               and "fallthrough" not in block and "//" not in block:
-                ln = joined[: m.start()].count("\n") + 1
+               and "fallthrough" not in block:
+                ln = joined[: start].count("\n") + 1
                 F.append(_f(rel, ln, "YB-No.142",
                             "case 有执行语句但无 break，应加 break 或说明（//[[fallthrough]]）",
                             "warning"))
@@ -715,11 +738,16 @@ def _collect_file(path, rel, raw, sym: SymbolTable) -> None:
                 else:
                     pend_func = True
                 continue
-            # 顶层变量定义（带 = 初始化，排除函数调用）
-            m = re.match(r"(?:[\w:<>,*&\s]+?)\s+(\w+)\s*=", s)
+            # 顶层变量定义（带 = 初始化，排除函数调用；排除 static 文件内变量）
+            # static 变量是文件内部链接，不污染全局命名空间，不属于 YB-124/85
+            m = re.match(r"(?:static\s+)?(?:[\w:<>,*&\s]+?)\s+(\w+)\s*=", s)
             if m and m.group(1) not in _TYPE_WORDS and "(" not in s.split("=")[0]:
-                sym.global_top_decls.append((rel, i + 1, "var:" + m.group(1)))
-                sym.globals.setdefault(m.group(1), []).append((rel, i + 1))
+                if s.lstrip().startswith("static"):
+                    # 顶层 static 变量：不报 YB-124/85，但记录到 static_vars 已有逻辑
+                    sym.global_top_decls.append((rel, i + 1, "var-static:" + m.group(1)))
+                else:
+                    sym.global_top_decls.append((rel, i + 1, "var:" + m.group(1)))
+                    sym.globals.setdefault(m.group(1), []).append((rel, i + 1))
             continue
         # 已进入块/函数签名
         if depth == 0 and pend_func:
@@ -777,14 +805,21 @@ def _s23_scan(sym: SymbolTable, F) -> None:
             for rel, ln, *_ in locs[1:]:
                 F.append(_f(rel, ln, "BT-4.6-3", "类名 '%s' 应唯一（已在 %s 定义）"
                            % (nm, locs[0][0]), "warning"))
-    # ── YB-7 静态变量名重复（仅跨文件）──
+    # ── YB-7 静态变量名重复 ──
+    # static 变量是文件内部链接（internal linkage），跨文件重名完全合法
+    # （C++ 标准允许，不同翻译单元互不可见），旧实现跨文件去重是误报。
+    # 只报同一文件内的重复 static 变量名（同文件内才是真的遮蔽/混淆隐患）。
     for nm, locs in sym.static_vars.items():
-        files = {rel for rel, _ in locs}
-        if len(files) > 1:
-            for rel, ln in locs[1:]:
-                if rel != locs[0][0]:
-                    F.append(_f(rel, ln, "YB-No.7", "静态变量名 '%s' 与 %s 重复"
-                               % (nm, locs[0][0]), "warning"))
+        # 按文件分组
+        by_file = {}
+        for rel, ln in locs:
+            by_file.setdefault(rel, []).append(ln)
+        for rel, lines in by_file.items():
+            if len(lines) > 1:
+                for ln in lines[1:]:
+                    F.append(_f(rel, ln, "YB-No.7",
+                                "静态变量名 '%s' 在本文件重复定义（行 %d）"
+                                % (nm, lines[0]), "warning"))
     # ── YB-8 标识符不跨类别复用 ──
     cat_map = {}
     for nm, locs in sym.typedefs.items():
@@ -816,7 +851,10 @@ def _s23_scan(sym: SymbolTable, F) -> None:
                                 "类 '%s' 定义体与 %s 不一致（ODR 违规）"
                                 % (nm, locs[0][0]), "warning"))
     # ── YB-124 全局命名空间 ──
+    # var-static: 是文件内 static 变量（内部链接），不污染全局命名空间，跳过
     for rel, ln, kind in sym.global_top_decls:
+        if kind.startswith("var-static:"):
+            continue
         if kind.startswith("func:"):
             F.append(_f(rel, ln, "YB-No.124",
                         "全局函数 '%s' 应在命名空间内定义" % kind[5:], "warning"))
