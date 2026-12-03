@@ -191,6 +191,30 @@ def run_cppcheck(src: Path, out_dir: Path, cfg: dict, log) -> list:
     ]
 
     seen = {}
+    # 源码行缓存（按 rel -> [行内容]），用于过滤 PRINT_* 宏导致的 printf 误报
+    src_lines = {}
+
+    def _line_ctx(rel, ln):
+        """取源码行内容（缓存），返回该行与前后各一行。"""
+        if rel not in src_lines:
+            try:
+                with (src / rel).open(encoding="utf-8", errors="replace") as fh:
+                    src_lines[rel] = fh.read().splitlines()
+            except Exception:                                    # noqa: BLE001
+                src_lines[rel] = []
+        lines = src_lines[rel]
+        lo = max(0, ln - 2)
+        hi = min(len(lines), ln + 1)
+        return lines[lo:hi]
+
+    def _is_print_macro_line(rel, ln):
+        """该行是否调用 PRINT_* 日志宏（宏内部展开为 printf，
+        cppcheck 未展开宏时误报格式串参数不匹配）。"""
+        for l in _line_ctx(rel, ln):
+            if re.search(r"\bPRINT_(?:ERR|WARN|INFO|NOTICE|DEBUG)\s*\(", l):
+                return True
+        return False
+
     for label, args in runs:
         log.info("cppcheck %s检查..." % label)
         rc, blob = tool.run(*(args + [str(f) for f in files]), timeout=1800)
@@ -204,6 +228,17 @@ def run_cppcheck(src: Path, out_dir: Path, cfg: dict, log) -> list:
             f, ln, col, sev, cid, msg = p[0], p[1], p[2], p[3], p[4], p[5]
             if cid in CPPCHECK_NOISE:
                 continue
+            # PRINT_* 日志宏误报过滤：cppcheck 不展开宏，把宏调用当普通
+            # printf 分析 → wrongPrintfScanfArgNum/invalidPrintfArgType_* 误报
+            if cid in ("wrongPrintfScanfArgNum", "invalidPrintfArgType_s",
+                       "invalidPrintfArgType_sint", "invalidPrintfArgType_uint",
+                       "invalidPrintfArgType_s") or cid.startswith("invalidPrintfArgType"):
+                try:
+                    rel_tmp = Path(f).resolve().relative_to(src.resolve()).as_posix()
+                except ValueError:
+                    rel_tmp = Path(f).name
+                if _is_print_macro_line(rel_tmp, int(ln)):
+                    continue
             try:
                 rel = Path(f).resolve().relative_to(src.resolve()).as_posix()
             except ValueError:
@@ -390,6 +425,68 @@ def run_clang_tidy(src: Path, out_dir: Path, cfg: dict, log,
     rows = []
     err_files = 0
     pat = re.compile(r"^(.*?):(\d+):(\d+):\s+(warning|error):\s+(.*?)\s+\[([\w\-.]+)\]\s*\r?$", re.M)
+    # 源码行缓存（用于过滤宏展开干扰导致的误报）
+    src_lines = {}
+
+    def _tidy_line_ctx(rel, ln):
+        if rel not in src_lines:
+            try:
+                with (src / rel).open(encoding="utf-8", errors="replace") as fh:
+                    src_lines[rel] = fh.read().splitlines()
+            except Exception:                                    # noqa: BLE001
+                src_lines[rel] = []
+        lines = src_lines[rel]
+        lo = max(0, ln - 2)
+        hi = min(len(lines), ln + 1)
+        return lines[lo:hi]
+
+    def _tidy_is_false_positive(rel, ln, chk, msg):
+        """基于源码上下文判定 clang-tidy 误报（PRINT_* 宏展开干扰等）。"""
+        ctx = _tidy_line_ctx(rel, ln)
+        if chk == "cppcoreguidelines-init-variables" and "not initialized" in msg:
+            # 报"未初始化"但源码里实际有 = 初始化 → 误报
+            for l in ctx:
+                if re.search(r"=\s*[^=\n]", l) and not re.search(r"==|!=|<=|>=", l):
+                    return True
+        if chk == "readability-trivial-switch":
+            # 报"switch only default/no effect"但源码有真实 case → 误报
+            # case 在 switch 行之后几行才开始，往前/往后共扫 30 行
+            all_lines = src_lines.get(rel, [])
+            if not all_lines:
+                try:
+                    with (src / rel).open(encoding="utf-8", errors="replace") as fh:
+                        all_lines = fh.read().splitlines()
+                        src_lines[rel] = all_lines
+                except Exception:                                    # noqa: BLE001
+                    pass
+            lo = max(0, ln - 2)
+            hi = min(len(all_lines), ln + 30)
+            for li in range(lo, hi):
+                if re.search(r"\bcase\b", all_lines[li]):
+                    return True
+        if chk == "bugprone-unused-local-non-trivial-variable":
+            # 报"unused local variable 'X'"但 X 在文件里（声明之后）被使用 → 误报
+            m = re.search(r"unused local variable '([^']+)'", msg)
+            if m:
+                v = m.group(1)
+                all_lines = _tidy_line_ctx(rel, 99999) if False else src_lines.get(rel, [])
+                if not all_lines:
+                    try:
+                        with (src / rel).open(encoding="utf-8", errors="replace") as fh:
+                            all_lines = fh.read().splitlines()
+                            src_lines[rel] = all_lines
+                    except Exception:                                    # noqa: BLE001
+                        pass
+                # 从声明行之后找变量使用（非声明本身、非注释）
+                for li in range(ln - 1, min(len(all_lines), ln + 60)):
+                    l = all_lines[li]
+                    if li == ln - 1:
+                        continue   # 声明行本身跳过
+                    if re.search(r"[^\w]" + re.escape(v) + r"[^\w]", l):
+                        return True
+        return False
+
+
     for idx, f in enumerate(files, 1):
         log.info("clang-tidy %d/%d %s" % (idx, len(files),
                                           f.relative_to(src).as_posix()))
@@ -408,6 +505,10 @@ def run_clang_tidy(src: Path, out_dir: Path, cfg: dict, log,
                 rel = Path(path).resolve().relative_to(src.resolve()).as_posix()
             except ValueError:
                 continue          # 确实不属于本工程（如系统头/桩）
+            # 宏展开干扰导致的误报过滤
+            if _tidy_is_false_positive(rel, int(ln), chk, msg):
+                continue
+
             rows.append(_mk(rel, ln, sev, "clang-tidy", chk, msg, col))
             hit += 1
         if hit:

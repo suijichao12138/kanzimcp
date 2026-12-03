@@ -273,10 +273,10 @@ def check_file(path, rel, raw, ends_with_newline=None):
             F.append(Finding(rel, i + 1, "YB-No.54",
                              "函数名 '%s' 以下划线开头" % m.group(1), "warning"))
 
-    # YB-84 全局变量 g_ 前缀（在 .cpp 顶层定义的裸全局）
+    # YB-84 全局变量 g_ 前缀（在 .cpp 顶层定义的裸全局；const 常量豁免）
     for i, l in enumerate(clean):
         m = re.match(r"^(?!\s)(?!extern|static|typedef|class|struct|union|enum|"
-                     r"using|namespace|template|return|if|for|while|switch|"
+                     r"const|using|namespace|template|return|if|for|while|switch|"
                      r"#)(?:\w[\w:<>,\*&\s]*?)\b(\w+)\s*(?:=|;|\[)", l)
         if m and "(" not in l and "::" not in l:      # 排除 类名::成员 的静态成员定义
             vn = m.group(1)

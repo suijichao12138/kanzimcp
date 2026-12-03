@@ -214,12 +214,32 @@ def _s1_file(path, rel, raw, F) -> None:
                     "&& 与 || 混合的条件两侧应加括号", "warning"))
 
     # ── YB-133 条件括号不超过 2 层 ──
+    # 只统计"条件表达式自身的括号嵌套"，函数调用括号（access(...) / strncmp(...)）不计入。
+    # 实现：剥离条件里的函数调用括号（形如 `标识符(...)` 的括号），再数剩余嵌套层。
     for m in re.finditer(r"\b(?:if|while|for)\s*\((.*?)\)\s*(?:\{|;)", joined):
         cond = m.group(1)
-        if cond.count("(") > 1:
+        depth = 0
+        max_depth = 0
+        i = 0
+        n = len(cond)
+        while i < n:
+            c = cond[i]
+            if c == "(":
+                # 函数调用括号：前面是非空白标识符（函数名），跳过不计层
+                j = i - 1
+                while j >= 0 and (cond[j].isalnum() or cond[j] in "_"):
+                    j -= 1
+                func_call = j < i - 1 and (j < 0 or cond[j] not in ")]}")
+                if not func_call:
+                    depth += 1
+                    max_depth = max(max_depth, depth)
+            elif c == ")":
+                depth = max(0, depth - 1)
+            i += 1
+        if max_depth > 1:
             F.append(_f(rel, joined[: m.start()].count("\n") + 1, "YB-No.133",
                         "条件表达式括号嵌套 %d 层超过 2 层，应拆成布尔变量"
-                        % cond.count("("), "warning"))
+                        % max_depth, "warning"))
 
     # ── YB-136 复杂运算加括号 ──
     for m in re.finditer(
@@ -436,16 +456,24 @@ def _s1b_file(path, rel, raw, F) -> None:
         prev_was_decl = is_decl and bool(raw[i].strip())
 
     # ── YB-65 无返回值函数应定义 void ──
+    # 2026-12-03 E541 复核修复：只报"返回类型缺失"的真问题，排除：
+    #  - 访问控制行（public:/protected:/private:，正则把 `public` 当返回类型组）
+    #  - 构造函数/析构函数（类名(参数){}，类型组实际为空或类名）
+    #  - 自定义返回类型（watchdog_id_t、NodeReference<Node2D>::NodeTypeSharedPtr、
+    #    ScreenSharedPtr 等——类型组含任意词/模板/:: 即视为有返回类型）
     for m in re.finditer(r"^\s*([\w:<>,*&\s]+?)\s+(\w+)\s*\([^;]*\)\s*\{", joined, re.M):
         ret, fn = m.group(1).strip(), m.group(2)
         if fn == "main" or fn in ("if", "for", "while", "switch", "catch"):
             continue
-        # 返回值不是 void / 类型 / 构造析构（类名::类名）
-        if not re.search(r"\b(void|int|char|bool|float|double|short|long|unsigned|signed|size_t|u?int(8|16|32|64)_t|\w+\s*\*|\w+::\w+)", ret):
-            ln = joined[: m.start()].count("\n") + 1
-            F.append(_f(rel, ln, "YB-No.65",
-                        "函数 '%s' 返回值类型不明确，如无返回值应定义 void" % fn,
-                        "warning"))
+        if not ret or ret in ("public", "protected", "private"):
+            continue
+        # 类型组含任意字母词 → 视为有返回类型（自定义类型也合法）
+        if re.search(r"[A-Za-z_]", ret):
+            continue
+        ln = joined[: m.start()].count("\n") + 1
+        F.append(_f(rel, ln, "YB-No.65",
+                    "函数 '%s' 返回值类型不明确，如无返回值应定义 void" % fn,
+                    "warning"))
 
     # ── YB-76 大局部变量（栈上数组过大 / 大对象）──
     for m in re.finditer(r"(?:[\w:<>,*&\s]+?)\s+(\w+)\s*\[\s*(\d+)\s*\]", joined):
@@ -537,7 +565,7 @@ def _s1b_file(path, rel, raw, F) -> None:
         if not end:
             continue
         body = "\n".join(raw[ln:end])
-        for vm in re.finditer(r"(?:^|\n)\s*(?:[\w:<>,*&\s]+?)\s+(\w+)\s*=", body):
+        for vm in re.finditer(r"(?:^|\n)\s*(?:[\w:<>,*&]+(?:\s+[\w:<>,*&]+)*)\s+(\w+)\s*=", body):
             vname = vm.group(1)
             # 排除函数参数名（出现在签名行）与赋值行（前面无类型）
             if vname in globals_here and vname not in _TYPE_WORDS:
@@ -610,45 +638,8 @@ def _s1b_file(path, rel, raw, F) -> None:
                 F.append(_f(rel, bln, "YB-No.71",
                             "参数 '%s' 被重新赋值，不应作为工作变量" % pn, "warning"))
 
-    # ── YB-72 源文件内不直接声明外部函数（应用头文件）──
-    # 排除控制语句关键字（if/for/while/switch/catch）防止误报，
-    # 与 _func_matches 的过滤保持一致。
-    # 另排除变量构造声明（std::unique_lock<std::mutex> m_lock(m_mutex); 等）:
-    # 函数声明的参数列表是类型（int a / char* b / 空 / void），
-    # 而变量构造的参数是表达式（m_mutex / 10 / "str"）——首 token 非类型。
-    _TYPE_PTR_RE = re.compile(
-        r"^\s*(?:const\s+)?(?:[A-Za-z_]\w*\s*::\s*)*"
-        r"[A-Za-z_]\w*(?:\s*<[^;]*>)?(?:\s*\*+\s*|\s*&\s*|\s+[A-Za-z_]\w*\s*|\)\s*|\s*,\s*|\s*$)")
-    for m in re.finditer(r"^\s*(?:[\w:<>,*&\s]+?)\s+(\w+)\s*\(([^;]*)\)\s*;\s*$", joined, re.M):
-        ln = joined[: m.start()].count("\n") + 1
-        # 排除头文件中的声明
-        if is_hdr:
-            continue
-        # 排除类方法声明（在类体内）
-        up = joined[: m.start()]
-        if re.search(r"class\s+\w+\s*\{[^}]*$", up):
-            continue
-        # 排除控制语句关键字（if (a) ; 空语句等误报）
-        if m.group(1) in _FUNC_KW:
-            continue
-        # 排除变量构造声明：参数列表不是类型开头（表达式/字面量/裸变量名）
-        params = m.group(2).strip()
-        if params and params != "void":
-            first = params.split(",", 1)[0].strip()
-            # 类型开头的特征：类型词 / 指针 / 引用 / 模板类型 / 限定名
-            is_typeish = (
-                first in _TYPE_WORDS
-                or re.match(r"^[A-Za-z_]\w*\s*::", first)   # std::string& 等
-                or re.match(r"^(?:const\s+)?[A-Za-z_]\w*\s*::", first)  # const std::string&
-                or re.match(r"^[A-Za-z_]\w*\s*<", first)    # vector<int> 等
-                or re.match(r"^(?:const\s+)?[A-Za-z_]\w*\s*[&*]", first)
-                or re.match(r"^(?:const\s+)?[A-Za-z_]\w*\s+[A-Za-z_]\w*$", first)
-            )
-            if not is_typeish:
-                continue
-        F.append(_f(rel, ln, "YB-No.72",
-                    "源文件内直接声明函数 '%s'，应包含对应头文件" % m.group(1),
-                    "warning"))
+    # ── YB-72 已迁移至 S3 跨文件阶段（_s23_scan）──
+    # 旧实现的正则跨行匹配会把函数调用/static 定义误报为声明，已废弃。
 
 
 # ══════════════════════════════════════════════════════════════════
@@ -666,6 +657,8 @@ class SymbolTable:
         self.funcs = {}        # name -> [(rel, line, params, body_used_lines)]
         self.cpp_files = []    # rel
         self.hdr_files = []    # rel
+        self.cpp_decls = {}    # name -> [(rel, line)]  .cpp 内真函数声明（YB-72）
+        self.hdr_decls = {}    # name -> [(rel, line)]  头文件内函数声明（YB-72 豁免对照）
         self.namespace_anon = []  # (rel, line)
         self.global_top_decls = []  # (rel, line, kind)
         self.include_order_bad = []  # (rel, line)
@@ -751,6 +744,12 @@ def _collect_file(path, rel, raw, sym: SymbolTable) -> None:
             if "class" in s and "{" in s:
                 depth = s.count("{") - s.count("}")
                 continue
+            # struct/union（含 typedef struct/union）块开头：成员不是全局变量
+            if re.match(r"(?:typedef\s+)?(?:struct|union)\b.*\{", s):
+                depth = s.count("{") - s.count("}")
+                continue
+            if re.match(r"(?:typedef\s+)?(?:struct|union)\b.*;", s):
+                continue
             # 孤立的 `{` 行：深度 0 时只能是函数体起始（namespace/class 的 { 与关键字同行）
             if s == "{" or re.match(r"^\{\s*$", s):
                 depth = 1
@@ -763,10 +762,11 @@ def _collect_file(path, rel, raw, sym: SymbolTable) -> None:
                 else:
                     pend_func = True
                 continue
-            # 顶层变量定义（带 = 初始化，排除函数调用；排除 static 文件内变量）
-            # static 变量是文件内部链接，不污染全局命名空间，不属于 YB-124/85
-            m = re.match(r"(?:static\s+)?(?:[\w:<>,*&\s]+?)\s+(\w+)\s*=", s)
-            if m and m.group(1) not in _TYPE_WORDS and "(" not in s.split("=")[0]:
+            # 顶层变量定义（带 = 初始化，排除函数调用；排除 static 文件内变量；
+            # 排除 const 常量——const 全局常量不污染命名空间、无需 g_ 前缀/get-set）
+            m = re.match(r"(?:static\s+|const\s+)?(?:[\w:<>,*&\s]+?)\s+(\w+)\s*=", s)
+            if m and m.group(1) not in _TYPE_WORDS and "(" not in s.split("=")[0]\
+               and not s.lstrip().startswith("const"):
                 if s.lstrip().startswith("static"):
                     # 顶层 static 变量：不报 YB-124/85，但记录到 static_vars 已有逻辑
                     sym.global_top_decls.append((rel, i + 1, "var-static:" + m.group(1)))
@@ -786,6 +786,52 @@ def _collect_file(path, rel, raw, sym: SymbolTable) -> None:
         depth += l.count("{") - l.count("}")
         if depth < 0:
             depth = 0
+
+    # 函数声明收集（YB-72）：严格单行匹配 `类型 函数名(参数);`
+    #  - 只匹配行首到行尾的完整声明，不允许跨行（旧正则跨行误报调用/定义）
+    #  - 排除 static（文件内函数，无需头文件声明）
+    #  - 排除 `::`（类成员声明/定义）
+    #  - 排除控制语句关键字（if/for/while/switch/catch）
+    #  - 参数首 token 须为类型（排除变量构造声明 m_lock(m_mutex) 等）
+    decl_re = re.compile(
+        r"^[ \t]*(?:(?!static\b)[\w:<>,*&]+(?:[ \t]+[\w:<>,*&]+)*)[ \t]+(\w+)[ \t]*\(([^;\n]*)\)[ \t]*;[ \t]*$",
+        re.M)
+    decl_target = sym.hdr_decls if is_hdr else sym.cpp_decls
+    for m in decl_re.finditer(joined):
+        fn = m.group(1)
+        if fn in _FUNC_KW:
+            continue
+        if "::" in m.group(0):
+            continue
+        # 排除类体内声明（KZBPlayerApplication 类定义在 .cpp 内时，
+        # 成员函数声明不属"外部函数声明"）：块栈跟踪最近未闭合块类型
+        up = joined[: m.start()]
+        stack = []   # 元素: "class" 或 "other"
+        for cm in re.finditer(r"(class\s+\w+[^{;]*\{)|(\{)|(\})", up):
+            if cm.group(1):
+                stack.append("class")
+            elif cm.group(2):
+                stack.append("other")
+            elif cm.group(3):
+                if stack:
+                    stack.pop()
+        if stack and stack[-1] == "class":
+            continue
+        params = m.group(2).strip()
+        if params and params != "void":
+            first = params.split(",", 1)[0].strip()
+            is_typeish = (
+                first in _TYPE_WORDS
+                or re.match(r"^[A-Za-z_]\w*\s*::", first)
+                or re.match(r"^(?:const\s+)?[A-Za-z_]\w*\s*::", first)
+                or re.match(r"^[A-Za-z_]\w*\s*<", first)
+                or re.match(r"^(?:const\s+)?[A-Za-z_]\w*\s*[&*]", first)
+                or re.match(r"^(?:const\s+)?[A-Za-z_]\w*\s+[A-Za-z_]\w*$", first)
+            )
+            if not is_typeish:
+                continue
+        ln = joined[: m.start()].count("\n") + 1
+        decl_target.setdefault(fn, []).append((rel, ln))
 
     # pragma pack（YB-189）
     for m in re.finditer(r"#\s*pragma\s+pack", joined):
@@ -886,6 +932,17 @@ def _s23_scan(sym: SymbolTable, F) -> None:
         else:
             F.append(_f(rel, ln, "YB-No.124",
                         "全局变量 '%s' 应在命名空间内定义" % kind[4:], "warning"))
+    # ── YB-72 源文件内不重复声明外部函数（对比已 include 的头文件）──
+    # .cpp 内声明了函数，但头文件里没有对应声明 → 孤立声明，报
+    # 头文件里已声明（或定义）同名函数 → 合法，豁免
+    for nm, locs in sym.cpp_decls.items():
+        if nm in sym.hdr_decls:
+            continue   # 头文件里有声明，合法
+        for rel, ln in locs:
+            F.append(_f(rel, ln, "YB-No.72",
+                        "源文件内直接声明函数 '%s'，应包含对应头文件" % nm,
+                        "warning"))
+
     # ── YB-126 头文件匿名 namespace ──
     for rel, ln in sym.namespace_anon:
         F.append(_f(rel, ln, "YB-No.126", "头文件中不允许匿名命名空间", "warning"))
