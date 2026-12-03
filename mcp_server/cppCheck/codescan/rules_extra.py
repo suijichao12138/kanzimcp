@@ -256,17 +256,42 @@ def _s1_file(path, rel, raw, F) -> None:
                             "预编译宏缺少注释（行尾或上一行）", "warning"))
 
     # ── YB-3 标识符不以大小写/下划线/相近字符区分 ──
-    seen = {}
+    # 2026-12-03 E541 实测 214 条中约 180 条误报后修订：
+    #  - 纯大小写/下划线差异（类名 Node2D vs 成员 _node2d、ID vs id）是
+    #    C++ 常规命名区分手段，不报；只报"视觉混淆字符"相似（l/1、o/0、i/1）
+    #  - 内置宏/预定义标识符（__FILE__、__FUNCTION__ 等）不参与比较
+    #  - C++ 关键字（this 等）不参与比较
+    _YB3_SKIP = frozenset({
+        "alignas","alignof","and","and_eq","asm","auto","bitand","bitor","bool",
+        "break","case","catch","char","char8_t","char16_t","char32_t","class",
+        "compl","concept","const","consteval","constexpr","constinit","const_cast",
+        "continue","co_await","co_return","co_yield","decltype","default","delete",
+        "do","double","dynamic_cast","else","enum","explicit","export","extern",
+        "false","float","for","friend","goto","if","inline","int","long","mutable",
+        "namespace","new","noexcept","not","not_eq","nullptr","operator","or",
+        "or_eq","private","protected","public","register","reinterpret_cast",
+        "requires","return","short","signed","sizeof","static","static_assert",
+        "static_cast","struct","switch","template","this","thread_local","throw",
+        "true","try","typedef","typeid","typename","union","unsigned","using",
+        "virtual","void","volatile","wchar_t","while","xor","xor_eq",
+    })
+    seen = {}   # norm -> (base, name)
     for m in re.finditer(r"\b([A-Za-z_]\w*)\b", joined):
         name = m.group(1)
-        norm = re.sub(r"[\s_]+", "", name).lower()
-        norm = norm.replace("l", "1").replace("o", "0").replace("i", "1")
-        if norm in seen and seen[norm] != name:
+        if name.startswith("__") or name.lower() in _YB3_SKIP:
+            continue
+        # 排除 printf/format 格式符片段（%ld 的 ld、%s 的 s 等）
+        if m.start() > 0 and joined[m.start() - 1] == "%":
+            continue
+        base = re.sub(r"[\s_]+", "", name).lower()
+        norm = base.replace("l", "1").replace("o", "0").replace("i", "1")
+        prev = seen.get(norm)
+        if prev and prev[0] != base and prev[1] != name:
             F.append(_f(rel, joined[: m.start()].count("\n") + 1, "YB-No.3",
                         "标识符 '%s' 与 '%s' 过于相似，易混淆"
-                        % (seen[norm], name), "warning"))
+                        % (prev[1], name), "warning"))
         else:
-            seen[norm] = name
+            seen[norm] = (base, name)
 
     # ── YB-102 类成员两段：函数在前、变量在后 ──
     for cm in re.finditer(r"\bclass\s+\w+\s*(?::[^{]*)?\{", joined):
