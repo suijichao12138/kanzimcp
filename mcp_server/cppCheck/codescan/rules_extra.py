@@ -215,9 +215,27 @@ def _s1_file(path, rel, raw, F) -> None:
 
     # ── YB-133 条件括号不超过 2 层 ──
     # 只统计"条件表达式自身的括号嵌套"，函数调用括号（access(...) / strncmp(...)）不计入。
-    # 实现：剥离条件里的函数调用括号（形如 `标识符(...)` 的括号），再数剩余嵌套层。
-    for m in re.finditer(r"\b(?:if|while|for)\s*\((.*?)\)\s*(?:\{|;)", joined):
-        cond = m.group(1)
+    # 平衡扫描：找到 if/while/for ( 的配对右括号，取完整条件，再数嵌套层。
+    for m in re.finditer(r"\b(?:if|while|for)\s*\(", joined):
+        # 平衡扫描到配对 )
+        start = m.end()
+        depth2 = 1
+        j = start
+        while j < len(joined) and depth2 > 0:
+            if joined[j] == "(":
+                depth2 += 1
+            elif joined[j] == ")":
+                depth2 -= 1
+            j += 1
+        if depth2 != 0:
+            continue
+        cond = joined[start:j - 1]
+        # 要求条件后紧跟 { 或 ;（排除函数调用/声明）
+        k = j
+        while k < len(joined) and joined[k].isspace():
+            k += 1
+        if k >= len(joined) or joined[k] not in "{;":
+            continue
         depth = 0
         max_depth = 0
         i = 0
@@ -225,11 +243,11 @@ def _s1_file(path, rel, raw, F) -> None:
         while i < n:
             c = cond[i]
             if c == "(":
-                # 函数调用括号：前面是非空白标识符（函数名），跳过不计层
-                j = i - 1
-                while j >= 0 and (cond[j].isalnum() or cond[j] in "_"):
-                    j -= 1
-                func_call = j < i - 1 and (j < 0 or cond[j] not in ")]}")
+                # 函数调用括号：紧贴前一个字符是标识符字符（函数名/宏名）
+                p = i - 1
+                while p >= 0 and cond[p].isspace():
+                    p -= 1
+                func_call = p >= 0 and (cond[p].isalnum() or cond[p] == "_")
                 if not func_call:
                     depth += 1
                     max_depth = max(max_depth, depth)

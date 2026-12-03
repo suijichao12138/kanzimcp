@@ -444,10 +444,26 @@ def run_clang_tidy(src: Path, out_dir: Path, cfg: dict, log,
         """基于源码上下文判定 clang-tidy 误报（PRINT_* 宏展开干扰等）。"""
         ctx = _tidy_line_ctx(rel, ln)
         if chk == "cppcoreguidelines-init-variables" and "not initialized" in msg:
-            # 报"未初始化"但源码里实际有 = 初始化 → 误报
-            for l in ctx:
-                if re.search(r"=\s*[^=\n]", l) and not re.search(r"==|!=|<=|>=", l):
-                    return True
+            # 报"未初始化"但源码里实际有 = 初始化 → 误报（clang-tidy 宏展开分析错误）
+            # 注意：clang-tidy 报的行号可能是使用行而非声明行（如 387 报 switch 处），
+            # 所以在报错行之前 5 行内找同名变量的初始化声明（`类型 变量名 =`）
+            m = re.search(r"variable '([^']+)'", msg)
+            v = m.group(1) if m else None
+            if v:
+                all_lines = src_lines.get(rel, [])
+                if not all_lines:
+                    try:
+                        with (src / rel).open(encoding="utf-8", errors="replace") as fh:
+                            all_lines = fh.read().splitlines()
+                            src_lines[rel] = all_lines
+                    except Exception:                                    # noqa: BLE001
+                        pass
+                for li in range(max(0, ln - 6), ln + 1):
+                    l = all_lines[li] if li < len(all_lines) else ""
+                    # 只匹配声明初始化 `类型 变量 = 值`，不因行内其他位置的比较符误判
+                    m2 = re.search(r"[\w:<>,*&]+\s+%s\s*=(?!=|>|<)\s*[^=\n]" % re.escape(v), l)
+                    if m2:
+                        return True
         if chk == "readability-trivial-switch":
             # 报"switch only default/no effect"但源码有真实 case → 误报
             # case 在 switch 行之后几行才开始，往前/往后共扫 30 行
