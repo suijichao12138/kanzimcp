@@ -1,12 +1,26 @@
 ---
 name: kanzi-skills-index
-description: Kanzi skills 导航索引（小模型适配版）。唯一常驻的导航文件：告诉 Copilot 用 skill MCP 的 3 个工具（search_property 查属性 / list_skills 看有哪些 skill / get_skill 拿完整步骤），以及高频属性表位置。其余 skill 内容一律通过工具获取，不直接读文件。
+description: Kanzi skills 导航索引（小模型适配版）。唯一常驻的导航文件：告诉 Copilot 用 skill MCP 的 3 个工具（search_property 查属性 / list_skills 看有哪些 skill / get_skill 拿完整步骤），以及高频属性表位置。其余 skill 内容一律通过工具获取，不直接读文件。**含版本分流：4.1+ 官方 AI Assistant 模式不加载 kanzi-* 操作 skill，直接调官方工具。**
 ---
 
 # Kanzi Skills 导航（小模型版）
 
 > **本文件 + 高频属性表（kanzi-properties-highfreq）是仅有的两个常驻 skill**。
 > 其余内容一律通过 skill MCP 的 3 个工具获取，**不要直接读 skill 文件**。
+
+## 🎛️ 版本分流（2026-12-21，必读）
+
+> 执行任务前先按 kanzi-main-protocol 的「版本探测」确认当前 Kanzi 版本，然后走对应分支：
+
+- **3.9.9 插件模式**（工具集含 `kz_invoke`/`kz_create_node`/`kz_loc_*` 等）：
+  **下方所有规则照常生效**——用 skill MCP 拿 skill、按 kanzi-* 操作 skill 执行。
+- **4.1+ 官方 AI Assistant 模式**（工具集含 `create_node`/`list_nodes`/`get_property`/`create_binding` 等）：
+  **不加载 kanzi-* 操作 skill**（node-create/prop-set/binding 等全部跳过，它们的调用方式基于 3.9.9 的 kz_* 工具，不适用于官方工具）。
+  直接按 main-protocol 的「4.1+ 直发模式」执行：**用官方工具集（tools/list 实时为准）直接调用**，
+  参数 schema 以 `tools/list` 返回为准，不脑补。
+- 工具集为空/离线：反馈「Kanzi 未连接」，请先启动对应版本 Studio 并连好 relay。
+
+> ⚠️ 官方工具名与 3.9.9 不同（如官方 `create_node` vs 插件 `kz_create_node`；官方 `get_property` 取代旧 `get_node_property` 等）——**版本探测必须先行，禁止混用两套工具名**。
 
 ## 🛠️ 使用规则（必须遵守）
 
@@ -129,10 +143,10 @@ skill MCP 提供 **3 个工具**（9001 网关 `/kanzi_skill_mcp`）：
 2. **一切操作内容走工具**（get_skill 一次拿全小 skill）。
 3. **绝不**整读 `kanzi-properties-all`（254KB）。
 4. **绝不**反复调 docmcp / 工具试错 —— 拿不到就换关键词再试一次，或直接问。
-5. **🚫 绝不重启 / 关闭 / 退出 Kanzi Studio！** 这些操作会造成未保存内容丢失、且断连后可能再也连不上。**禁止**：重启 Studio、`CloseProject()`、`CloseSolution()`、`ExitApplication()`、杀 Studio 进程。遇到 Studio 卡死/异常 → 停止当前操作、重新枚举 ref 恢复连接；需要真重启/关闭时交给人工处理，不自己操作。
+5. **🚫 绝不重启 / 关闭 / 退出 Kanzi Studio！** 这些操作会造成未保存内容丢失、且断连后可能再也连不上。**禁止**：重启 Studio、`CloseProject()`、`CloseSolution()`、`ExitApplication()`、杀 Studio 进程。遇到 Studio 卡死/异常 → 停止当前操作、重新枚举 ref 恢复连接；需要真重启/关闭时交给老隋人工处理，不自己操作。
 6. **🔁 批量操作必须成对**：`BeginBatchModification` 和 `CommitBatchModification` **必须成对出现**（不成对会卡死 Studio）。创建状态机的脚本必须把 state/stateobject 的**创建 + 设置**（含但不限于：State 控制属性值、StateObject 的 TargetObjectPath/文本内容）全部包进同一个 batch。
 7. **🔌 脚本必须单连接执行所有调用**：一个脚本**只建一次连接**（一个 WS client 连接/一个进程），**所有调用复用同一连接**提交。**禁止每次调用都重新连接/新开进程/新开连接**（会造成 @obj ref 缓存失效、batch 事务跨连接错乱、触发 Studio 崩溃）。批量脚本的正确结构：`建连接 → BeginBatchModification → 循环内复用同一连接发 N 次调用 → CommitBatchModification → 关闭连接`。
-8. **🔁 创建后必须刷新工程树 + 截图前必须刷新 Preview！**（2026-10-21 要求）**任何创建操作完成后，必须刷新工程树**，否则新建内容在 Kanzi Studio 里不可见。**适用于所有创建**：新建节点、模板（Prefab）、属性、状态机（StateManager/StateGroup/State/StateObject）、多国语表、纹理、动画、笔刷、资源条目、别名等，**创建之后必须 SelectProjectItems**。截图前必须先 RestartPreview。**完整步骤见 `kanzi-refresh` skill**（拿 Commands → SelectProjectItems / RestartPreview）。
+8. **🔁 创建后必须刷新工程树 + 截图前必须刷新 Preview！**（2026-10-21 老隋要求）**任何创建操作完成后，必须刷新工程树**，否则新建内容在 Kanzi Studio 里不可见。**适用于所有创建**：新建节点、模板（Prefab）、属性、状态机（StateManager/StateGroup/State/StateObject）、多国语表、纹理、动画、笔刷、资源条目、别名等，**创建之后必须 SelectProjectItems**。截图前必须先 RestartPreview。**完整步骤见 `kanzi-refresh` skill**（拿 Commands → SelectProjectItems / RestartPreview）。
 
 ## 🚫 命名铁律（所有创建/命名操作通用）
 

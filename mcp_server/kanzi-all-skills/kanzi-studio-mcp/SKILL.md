@@ -1,11 +1,24 @@
 ---
 name: kanzi-studio-mcp
-description: Kanzi Studio MCP 总入口。接入方式（http 端点 + X-Kanzi-User / relay ws 直连）、用脚本调 MCP 的完整流程与坑、31 个工具的确切参数 schema、v4 参数标识符（@type/@int/@string/@enum/@obj/@node/@null/@vector/@transformation2d/@color/@list 等）、target 取值、返回格式。操作 Kanzi Studio 前先读本 skill，再读具体操作的 skill（ui/binding/state-manager/animation/localization/resource-create/trigger/screenshot/save-export）。
+description: Kanzi Studio MCP 总入口。接入方式（http 端点 + X-Kanzi-User / relay ws 直连）、用脚本调 MCP 的完整流程与坑、31 个工具的确切参数 schema、v4 参数标识符（@type/@int/@string/@enum/@obj/@node/@null/@vector/@transformation2d/@color/@list 等）、target 取值、返回格式。操作 Kanzi Studio 前先读本 skill，再读具体操作的 skill（ui/binding/state-manager/animation/localization/resource-create/trigger/screenshot/save-export）。**3.9.9 插件专用：31 个 kz_* 工具。4.1+ 官方 AI Assistant 模式不适用（见「版本分流」章）。**
 ---
 
 # kanzi-studio-mcp 使用手册（MCP 本身）
 
 > 操作 Kanzi Studio 的总入口。**任何 Kanzi 操作前先读本 skill**，再读对应具体 skill。
+
+## 🎛️ 版本分流（2026-12-21）
+
+> 先按 kanzi-main-protocol 的「版本探测」确认版本：
+
+- **3.9.9 插件模式**：本 skill 下方全部内容适用（relay ws 直连 / http 端点 / 31 个 kz_* 工具 / v4 参数标识符）。
+- **4.1+ 官方 AI Assistant 模式**：
+  - **接入方式不变**（Copilot 仍通过网关 9001 的 `kanzistudio_mcp` 端点 + X-Kanzi-User 调用，http 聚合层零改动）。
+  - **但工具集是官方工具**（`create_node`/`list_nodes`/`get_property`/`create_binding` 等），**不是本 skill 的 31 个 kz_* 工具**。
+  - 官方工具名/参数/返回格式以 **`tools/list` 实时返回为准**，本 skill 的 kz_* 参数 schema 与 @obj/@type 标识符**不适用于官方工具**。
+  - 官方工具的返回是 JSON 信封：`content[0].text` 里是 `{ok, data, error}` 结构（官方 initialize 的 instructions 里说明）。
+  - 官方工具操作走 main-protocol「4.1+ 直发模式」，不派子会话、不读操作 skill。
+- 工具集为空/离线：反馈「Kanzi 未连接」。
 
 ## 〇、我有两种接入方式（都实测可用）
 

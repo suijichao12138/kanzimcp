@@ -1,12 +1,26 @@
 ---
 name: kanzi-skills-index
-description: Kanzi skills 导航索引（小模型适配版）。唯一常驻的导航文件：告诉 Copilot 用 skill MCP 的 3 个工具（search_property 查属性 / list_skills 看有哪些 skill / get_skill 拿完整步骤），以及高频属性表位置。其余 skill 内容一律通过工具获取，不直接读文件。
+description: Kanzi skills 导航索引（小模型适配版）。唯一常驻的导航文件：告诉 Copilot 用 skill MCP 的 3 个工具（search_property 查属性 / list_skills 看有哪些 skill / get_skill 拿完整步骤），以及高频属性表位置。其余 skill 内容一律通过工具获取，不直接读文件。**含版本分流：4.1+ 官方 AI Assistant 模式不加载 kanzi-* 操作 skill，直接调官方工具。**
 ---
 
 # Kanzi Skills 导航（小模型版）
 
 > **本文件 + 高频属性表（kanzi-properties-highfreq）是仅有的两个常驻 skill**。
 > 其余内容一律通过 skill MCP 的 3 个工具获取，**不要直接读 skill 文件**。
+
+## 🎛️ 版本分流（2026-12-21，必读）
+
+> 执行任务前先按 kanzi-main-protocol 的「版本探测」确认当前 Kanzi 版本，然后走对应分支：
+
+- **3.9.9 插件模式**（工具集含 `kz_invoke`/`kz_create_node`/`kz_loc_*` 等）：
+  **下方所有规则照常生效**——用 skill MCP 拿 skill、按 kanzi-* 操作 skill 执行。
+- **4.1+ 官方 AI Assistant 模式**（工具集含 `create_node`/`list_nodes`/`get_property`/`create_binding` 等）：
+  **不加载 kanzi-* 操作 skill**（node-create/prop-set/binding 等全部跳过，它们的调用方式基于 3.9.9 的 kz_* 工具，不适用于官方工具）。
+  直接按 main-protocol 的「4.1+ 直发模式」执行：**用官方工具集（tools/list 实时为准）直接调用**，
+  参数 schema 以 `tools/list` 返回为准，不脑补。
+- 工具集为空/离线：反馈「Kanzi 未连接」，请先启动对应版本 Studio 并连好 relay。
+
+> ⚠️ 官方工具名与 3.9.9 不同（如官方 `create_node` vs 插件 `kz_create_node`；官方 `get_property` 取代旧 `get_node_property` 等）——**版本探测必须先行，禁止混用两套工具名**。
 
 ## 🛠️ 使用规则（必须遵守）
 

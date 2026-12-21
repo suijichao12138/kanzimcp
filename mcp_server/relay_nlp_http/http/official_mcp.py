@@ -90,7 +90,9 @@ class OfficialMcpHttpClient:
             return resp.read().decode("utf-8", "replace")
 
     async def _init(self):
-        """initialize 并保存 session id。"""
+        """initialize 并保存 session id。拿到 sid 后补发 notifications/initialized
+        （官方 Kanzi AI Assistant MCP 要求完整握手——只 initialize 不 initialized
+        会报 "Session not initialized. Send 'initialize' first."，实测 2026-12-21）。"""
         payload = {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
             "protocolVersion": "2025-03-26",
             "capabilities": {},
@@ -117,6 +119,16 @@ class OfficialMcpHttpClient:
             self._parse_result(body, 1)  # 解析确认无错
         except Exception:
             pass
+        # ★ 补发 notifications/initialized（MCP 规范握手第二步；官方 AI Assistant 强制要求）
+        try:
+            notify = {"jsonrpc": "2.0", "method": "notifications/initialized", "params": {}}
+            nreq = Request(self.url, data=json.dumps(notify).encode(), method="POST")
+            nreq.add_header("Content-Type", "application/json")
+            nreq.add_header("Accept", "application/json, text/event-stream")
+            nreq.add_header("Mcp-Session-Id", sid)
+            await asyncio.get_event_loop().run_in_executor(None, self._urllib_open, nreq)
+        except Exception as e:
+            log.info(f"ℹ {self.name} initialized 通知发送失败(忽略): {e}")
         return sid
 
     @staticmethod

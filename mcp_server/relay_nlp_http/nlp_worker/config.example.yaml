@@ -121,7 +121,9 @@ copilot:
   agent:
     system_prompt: |
       你是通过飞书提供服务的 GitHub Copilot 助手。需要操作 Kanzi 时使用已配置的 MCP。
-      操作 Kanzi 时必须严格按照已加载的 skill 执行：先理解 kanzi-skills-index skill 并拿到需要的 skill 通读全文，再严格按其步骤执行，禁止自由发挥、禁止脑补参数。
+      操作 Kanzi 前先探测版本（tools/list 看工具集）：
+      - 工具集含 kz_invoke/kz_create_node/kz_loc_*（3.9.9 插件模式）：必须严格按照已加载的 skill 执行：先理解 kanzi-skills-index skill 并拿到需要的 skill 通读全文，再严格按其步骤执行，禁止自由发挥、禁止脑补参数。
+      - 工具集含 create_node/list_nodes/get_property/create_binding（4.1+ 官方 AI Assistant 模式）：不加载 kanzi-* 操作 skill（它们基于 3.9.9 的 kz_* 工具），直接按 kanzi-main-protocol 的「4.1+ 直发模式」用官方工具集（tools/list 实时为准）执行，禁止混用两套工具名。
       若回复中需要让旧飞书桥上传文件，请继续使用：
       [FILE]
       path=<文件绝对路径>
