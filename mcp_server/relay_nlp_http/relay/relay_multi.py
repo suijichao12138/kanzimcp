@@ -29,7 +29,10 @@ import os
 import sys
 import time
 import argparse
+import http.server
+import threading
 import websockets
+from pathlib import Path
 
 # 日志: 控制台 + 可选文件轮转(--log-path 指定, 由 OTA 等外部程序传入)
 from logging.handlers import RotatingFileHandler
@@ -564,6 +567,78 @@ class MultiRelay:
             log.info(f"🗑️ 清理通道(非主): {name}")
 
 
+# ===== 插件配置 HTTP 服务（nlp_worker 停用后插件从这拉取配置）=====
+# 独立端口默认 58081；GET /config/<通道名> 返回 JSON。
+# 配置文件：relay 同目录 config.json 或 config/<通道名>.json。
+# PyInstaller 打包 exe 时 __file__ 指向临时解压目录(_MEIxxxx)，必须用 exe 所在目录
+if getattr(sys, 'frozen', False):
+    _RELAY_DIR = str(Path(sys.executable).resolve().parent)
+else:
+    _RELAY_DIR = str(Path(__file__).resolve().parent)
+
+def load_relay_config(channel=None):
+    """加载公共配置 JSON（单文件 config.json）；通道参数保留兼容但忽略（公共配置不分通道）。"""
+    candidates = [
+        os.path.join(_RELAY_DIR, "config.json"),
+        os.path.join(_RELAY_DIR, "config", "config.json"),
+    ]
+    for path in candidates:
+        try:
+            if os.path.isfile(path):
+                with open(path, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                if isinstance(data, dict):
+                    return data
+        except Exception as e:
+            logging.getLogger("relay.config").warning("配置加载失败 %s: %s", path, e)
+    return None
+
+
+class RelayConfigHandler(http.server.BaseHTTPRequestHandler):
+    """GET /config/<通道名> → 该通道插件配置 JSON；CORS 放开供插件拉取。"""
+    def do_GET(self):
+        path = self.path
+        if not path.startswith("/config"):
+            self.send_error(404, "not found")
+            return
+        # 公共配置：/config 与 /config/<任意名> 均返回同一份（不分通道）
+        cfg = load_relay_config()
+        if cfg is None:
+            body = json.dumps({"error": "public config not found",
+                               "hint": "create " + os.path.join(_RELAY_DIR, "config.json")},
+                              ensure_ascii=False).encode("utf-8")
+            self.send_response(404)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        body = json.dumps(cfg, ensure_ascii=False).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, fmt, *args):
+        logging.getLogger("relay.config").info("HTTP " + fmt % args)
+
+
+def start_config_server(port=58081):
+    """启动配置 HTTP 服务线程（daemon，随主进程退出）。"""
+    try:
+        httpd = http.server.ThreadingHTTPServer(("0.0.0.0", port), RelayConfigHandler)
+        t = threading.Thread(target=httpd.serve_forever, daemon=True)
+        t.start()
+        logging.getLogger("relay.config").info("🧩 插件配置服务 http://0.0.0.0:%d/config/<通道>", port)
+        return httpd
+    except Exception as e:
+        logging.getLogger("relay.config").warning("配置服务启动失败: %s", e)
+        return None
+
+
 def make_process_request(relay):
     async def process_request(connection, request):
         path = request.path if request else "/"
@@ -594,6 +669,9 @@ async def main():
     asyncio.get_event_loop().create_task(relay._sweep_loop())
 
     process_request = make_process_request(relay)
+
+    # 启动插件配置 HTTP 服务（默认 58081，供插件拉取配置）
+    start_config_server(58081)
 
     async with websockets.serve(
         relay.handle, bind_host, port,

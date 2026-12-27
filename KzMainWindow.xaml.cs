@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -29,6 +31,10 @@ namespace KzMCPChatPlugin
         private KzWSClient _wsClient;
 #pragma warning restore CS0649
         private bool _chatConnected;
+        // ★ 新架构：插件内 AI 会话（nlp_worker 角色 + LLM）
+        private KzNlpWorkerClient _aiWorker;
+        private KzAISessionManager _aiSession;
+        private List<KzMCPClient> _mcpClients = new List<KzMCPClient>();
 
         // 颜色常量（聊天气泡用）
         private static readonly Media.SolidColorBrush
@@ -71,18 +77,14 @@ namespace KzMCPChatPlugin
         {
             Dispatcher.Invoke(() =>
             {
-                ConnectMCPBtn.IsEnabled = !connected;
-                DisconnectMCPBtn.IsEnabled = connected;
-                MCPUrlBox.IsEnabled = !connected;
-                MCPStatus.Text = connected ? "●" : "○";
-                MCPStatus.Foreground = connected ? new Media.SolidColorBrush(Media.Colors.Lime) : new Media.SolidColorBrush(Media.Colors.Gray);
                 MCPLog($"MCP Server {(connected ? "已连接" : "已断开")}");
                 if (connected)
                 {
                     // 连接成功时覆盖式保存当前地址
-                    KzSettings.Set(_studio, KzSettings.KeyMcpUrl, MCPUrlBox.Text.Trim());
+                    KzSettings.Set(_studio, KzSettings.KeyMcpUrl, UrlBox.Text.Trim());
                     RefreshProjectInfo();
                 }
+                UpdateConnState();
             });
         }
 
@@ -91,8 +93,7 @@ namespace KzMCPChatPlugin
         {
             try
             {
-                MCPUrlBox.Text = KzSettings.Get(_studio, KzSettings.KeyMcpUrl, KzSettings.DefaultMcpUrl);
-                ChatUrlBox.Text = KzSettings.Get(_studio, KzSettings.KeyChatUrl, KzSettings.DefaultChatUrl);
+                UrlBox.Text = KzSettings.Get(_studio, KzSettings.KeyMcpUrl, KzSettings.DefaultMcpUrl);
             }
             catch { }
         }
@@ -118,27 +119,49 @@ namespace KzMCPChatPlugin
             catch { }
         }
 
-        private async void ConnectMCP_Click(object sender, RoutedEventArgs e)
+        /// <summary>统一连接：先连 MCP Server（外部 AI 工具入口），再连聊天（内置 LLM 收飞书消息）。</summary>
+        private async void ConnectAll_Click(object sender, RoutedEventArgs e)
         {
-            string url = MCPUrlBox.Text.Trim();
+            string url = UrlBox.Text.Trim();
             if (string.IsNullOrEmpty(url)) return;
-            ConnectMCPBtn.IsEnabled = false;
+            ConnectBtn.IsEnabled = false;
             MCPLog($"正在连接 MCP Server: {url}");
             await _mcpClient.ConnectAsync(url);
+            // ConnectAsync 是异步启动（后台连接），需等待真正连上（最多 10s）
+            for (int i = 0; i < 100 && !_mcpClient.IsConnected; i++)
+                await Task.Delay(100);
+            if (!_mcpClient.IsConnected)
+            {
+                AddErrMsg("MCP Server 连接超时（10s），聊天未连接");
+                UpdateConnState();
+                return;
+            }
+            await ConnectChatCore(url);
         }
 
-        private async void DisconnectMCP_Click(object sender, RoutedEventArgs e)
+        private async void DisconnectAll_Click(object sender, RoutedEventArgs e)
         {
             await _mcpClient.DisconnectAsync();
+            await DisconnectChatCore();
+            UpdateConnState();
+        }
+
+        private void UpdateConnState()
+        {
+            bool conn = _mcpClient.IsConnected;
+            ConnectBtn.IsEnabled = !conn;
+            DisconnectBtn.IsEnabled = conn;
+            UrlBox.IsEnabled = !conn;
+            ConnStatus.Text = conn ? "●" : "○";
+            ConnStatus.Foreground = conn ? new Media.SolidColorBrush(Media.Colors.Lime) : new Media.SolidColorBrush(Media.Colors.Gray);
         }
 
         #endregion
 
         #region 聊天助手
 
-        private async void ConnectChat_Click(object sender, RoutedEventArgs e)
+        private async Task ConnectChatCore(string url)
         {
-            string url = ChatUrlBox.Text.Trim();
             if (string.IsNullOrEmpty(url))
             {
                 AddSysMsg("请输入中继地址");
@@ -168,19 +191,140 @@ namespace KzMCPChatPlugin
                 int.TryParse(remain.Substring(colonIdx + 1), out port);
             }
 
-            ChatUrlBox.IsEnabled = false;
-            ConnectChatBtn.IsEnabled = false;
-
             AddSysMsg($"正在连接 {host}:{port}/{channel} ...");
 
-            _wsClient = new KzWSClient(host, port, channel);
-            _wsClient.ConnectionChanged += OnChatConnectionChanged;
-            _wsClient.MessageReceived += OnChatMessage;
-            _wsClient.ErrorOccurred += OnChatError;
-            await _wsClient.ConnectAsync();
+            // ★ 新架构：用 nlp_worker 角色连接（插件内 LLM 会话替代 nlp_worker）
+            try
+            {
+                _aiWorker = new KzNlpWorkerClient(host, port, channel);
+
+                // 配置：工程级优先，回退用户级
+                string projectPath = GetProjectPath();
+                // 工程路径探测调试（拿不到时输出 Project 类型信息，便于定位）
+                if (projectPath == null || projectPath.Contains("default-project"))
+                {
+                    string dbg = _bridge.DebugProjectTypeInfo();
+                    Dispatcher.Invoke(() => { MCPLog("工程路径探测失败，Project 类型信息:"); MCPLog(dbg); });
+                }
+                // 配置：本地两层兜底 → 远程 relay 配置覆盖（服务端优先）
+                var config = KzConfig.Load(projectPath, msg => Dispatcher.Invoke(() => { MCPLog(msg); AddSysMsg(msg); }));
+                try
+                {
+                    // 远程公共配置：从 relay HTTP 端点拉取（只应用公共项：人设；模型/密钥走本地 config.json）
+                    var remote = await KzRemoteConfig.FetchAsync(host, 58081,
+                        msg => Dispatcher.Invoke(() => { MCPLog(msg); AddSysMsg(msg); }));
+                    if (remote != null)
+                    {
+                        // 只覆盖公共项（SystemPrompt / MainSkills / SkillEndpoint / UserHeader），模型/key 保留本地
+                        if (!string.IsNullOrEmpty(remote.SystemPrompt)) config.SystemPrompt = remote.SystemPrompt;
+                        if (remote.MainSkills.Count > 0) config.MainSkills = remote.MainSkills;
+                        if (!string.IsNullOrEmpty(remote.SkillEndpoint)) config.SkillEndpoint = remote.SkillEndpoint;
+                        if (!string.IsNullOrEmpty(remote.UserHeader)) config.UserHeader = remote.UserHeader;
+                        AddSysMsg($"✅ 远程公共配置已应用（人设 {(config.SystemPrompt?.Length ?? 0)} 字符，skill {config.MainSkills.Count} 个）");
+                    }
+                    else
+                    {
+                        AddSysMsg("ℹ️ 远程公共配置不可用，仅使用本地配置");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Dispatcher.Invoke(() => MCPLog($"[远程配置] 异常: {ex.Message}"));
+                }
+
+                // ── 先创建 AI 会话（空工具集，MCP 聚合完成后 SetTools 注入）──
+                _aiSession = new KzAISessionManager(_aiWorker, projectPath, channel, new List<Microsoft.Extensions.AI.AIFunction>());
+                _aiSession.LogReceived += msg => Dispatcher.Invoke(() => MCPLog(msg));
+                _aiSession.Configure(config);
+
+                // ── 先连 relay（快），MCP 聚合放后面异步并行，不阻塞连接 ──
+                _aiWorker.ConnectionChanged += OnChatConnectionChanged;
+                // 注意：MessageReceived 不在此重复订阅——KzAISessionManager 构造已订阅
+                // OnWorkerMessage 处理 user_message（重复订阅会导致同一消息处理两次、发两条回复）。
+                _aiWorker.ErrorOccurred += OnChatError;
+                await _aiWorker.ConnectAsync();
+
+                AddSysMsg($"LLM 配置: {config.Provider}/{config.Model}（工程级或用户级 config.json）");
+                if (string.IsNullOrEmpty(config.ApiKey))
+                {
+                    AddSysMsg($"⚠️ 未配置 API Key：请创建 {projectPath}\\kanzi-ai\\config.json");
+                    AddSysMsg(KzConfig.Template());
+                }
+
+                // ── MCP 聚合（异步并行，不阻塞连接流程；失败端点快速跳过）──
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        var tools = new List<Microsoft.Extensions.AI.AIFunction>();
+                        var mcpClients = new List<KzMCPClient>();
+                        // X-Kanzi-User 值 = 连接时输入的通道名（channel）
+                        string userHeader = channel;
+                        // 兜底：公共配置没给 mcp_servers 时用默认 5 端点
+                        if (config.McpServers.Count == 0)
+                        {
+                            config.McpServers.Add(new McpServerConfig { Name = "kanzi-studio-mcp", Url = "http://<RELAY_HOST>:9001/kanzistudio_mcp", Enabled = true });
+                            config.McpServers.Add(new McpServerConfig { Name = "kanzi-skill-mcp", Url = "http://<RELAY_HOST>:9001/kanzi_skill_mcp", Enabled = true });
+                            config.McpServers.Add(new McpServerConfig { Name = "kanzi-plugin-doc-mcp", Url = "http://<RELAY_HOST>:9001/kanzi_plugin_doc_mcp", Enabled = true });
+                            config.McpServers.Add(new McpServerConfig { Name = "kanzi-api-mcp", Url = "http://<RELAY_HOST>:9001/kanzi_api_mcp", Enabled = true });
+                            config.McpServers.Add(new McpServerConfig { Name = "kanzi-doc-mcp", Url = "http://<RELAY_HOST>:9001/kanzi_doc_mcp", Enabled = true });
+                            Dispatcher.Invoke(() => AddSysMsg("ℹ️ 公共配置无 mcp_servers，使用默认 5 端点"));
+                        }
+                        // 并行拉所有端点的工具清单
+                        var clients = new List<KzMCPClient>();
+                        foreach (var server in config.McpServers)
+                        {
+                            if (!server.Enabled || string.IsNullOrEmpty(server.Url)) continue;
+                            clients.Add(new KzMCPClient(server.Name, server.Url, userHeader,
+                                msg => Dispatcher.Invoke(() => MCPLog(msg))));
+                        }
+                        var listTasks = clients.ConvertAll(c => new { c, task = c.ToolsListAsync() });
+                        await Task.WhenAll(listTasks.Select(x => x.task));
+                        foreach (var item in listTasks)
+                        {
+                            var infos = item.task.Result;
+                            foreach (var ti in infos)
+                            {
+                                if (string.IsNullOrEmpty(ti.Name)) continue;
+                                tools.Add(new McpAIFunction(item.c, ti.Name,
+                                    item.c.Name + "_" + ti.Name, ti.Description));
+                            }
+                            mcpClients.Add(item.c);
+                            Dispatcher.Invoke(() => AddSysMsg($"✅ MCP {item.c.Name}: {infos.Count} 个工具"));
+                        }
+                        // 上下文工具（记忆/历史，非 MCP）：与 MCP 工具合并
+                        var memory = new KzMemoryStore(projectPath, channel);
+                        var contextTools = new KzToolRegistry(_bridge, memory).BuildTools();
+                        tools.AddRange(contextTools);
+
+                        Dispatcher.Invoke(() => AddSysMsg($"📚 共接入 {mcpClients.Count} 个 MCP，{tools.Count} 个工具"));
+                        _mcpClients = mcpClients;
+
+                        // 注入工具到 LLM 会话（配置已完成）
+                        Dispatcher.Invoke(() => _aiSession?.SetTools(tools));
+                    }
+                    catch (Exception ex)
+                    {
+                        Dispatcher.Invoke(() => MCPLog($"[MCP] 聚合异常: {ex.Message}"));
+                    }
+                });
+
+
+                AddSysMsg($"LLM 配置: {config.Provider}/{config.Model}（工程级或用户级 config.json）");
+                if (string.IsNullOrEmpty(config.ApiKey))
+                {
+                    AddSysMsg($"⚠️ 未配置 API Key：请创建 {projectPath}\\kanzi-ai\\config.json");
+                    AddSysMsg(KzConfig.Template());
+                }
+            }
+            catch (Exception ex)
+            {
+                AddErrMsg($"AI 会话初始化失败: {ex.Message}");
+                UpdateConnState();
+            }
         }
 
-        private async void DisconnectChat_Click(object sender, RoutedEventArgs e)
+        private async Task DisconnectChatCore()
         {
             if (_wsClient != null)
                 await _wsClient.DisconnectAsync();
@@ -191,19 +335,15 @@ namespace KzMCPChatPlugin
             Dispatcher.Invoke(() =>
             {
                 _chatConnected = connected;
-                ConnectChatBtn.IsEnabled = !connected;
-                DisconnectChatBtn.IsEnabled = connected;
                 SendButton.IsEnabled = connected;
                 InputBox.IsEnabled = connected;
-                ChatUrlBox.IsEnabled = !connected;
-                ChatStatus.Text = connected ? "●" : "○";
-                ChatStatus.Foreground = connected ? new Media.SolidColorBrush(Media.Colors.Lime) : new Media.SolidColorBrush(Media.Colors.Gray);
                 AddSysMsg(connected ? "已连接" : "已断开");
                 if (connected)
                 {
                     // 连接成功时覆盖式保存当前地址
-                    KzSettings.Set(_studio, KzSettings.KeyChatUrl, ChatUrlBox.Text.Trim());
+                    KzSettings.Set(_studio, KzSettings.KeyChatUrl, UrlBox.Text.Trim());
                 }
+                UpdateConnState();
             });
         }
 
@@ -265,8 +405,73 @@ namespace KzMCPChatPlugin
             if (string.IsNullOrEmpty(text) || !_chatConnected) return;
             InputBox.Clear();
             AddUserMsg(text);
-            try { await _wsClient.SendMessageAsync(text); }
+            try
+            {
+                // ★ 新架构：直接走插件内 LLM 会话（自动工具循环）
+                if (_aiSession != null)
+                {
+                    await _aiWorker.SendThinkingAsync("🤔 思考中...");
+                    string reply = await _aiSession.AskLocalAsync(text);
+                    AddAiMsg(reply);
+                }
+                else
+                {
+                    await _wsClient.SendMessageAsync(text);
+                }
+            }
             catch (Exception ex) { AddErrMsg($"发送失败: {ex.Message}"); }
+        }
+
+        /// <summary>获取当前工程目录（Kanzi ActiveProject 的工程文件所在目录）</summary>
+        /// <summary>
+        /// 获取当前工程目录（Kanzi ActiveProject 的工程文件所在目录）。
+        /// 安全规则：绝不允许返回 Studio 安装目录（会污染安装环境）。
+        /// 兜底顺序：真实工程目录 → 用户配置文件目录 → 拒绝安装目录。
+        /// </summary>
+        private string GetProjectPath()
+        {
+            try
+            {
+                _bridge.Refresh();
+                // 直接调 GetProjectFilePath（内部用 _project 字段，不依赖 @project 注册）
+                // 返回的是目录路径（或 null）
+                var p = _bridge.GetProjectFilePath(msg => Dispatcher.Invoke(() => MCPLog(msg)));
+                if (!string.IsNullOrEmpty(p))
+                {
+                    var di = new System.IO.DirectoryInfo(p);
+                    if (di.Exists && !IsStudioInstallDir(p))
+                        return di.FullName;
+                }
+            }
+            catch { }
+
+            // 方案2：当前工作目录（仅当它不是 Studio 安装目录时使用）
+            try
+            {
+                string cwd = System.IO.Directory.GetCurrentDirectory();
+                if (!IsStudioInstallDir(cwd))
+                    return cwd;
+            }
+            catch { }
+
+            // 方案3：用户配置文件目录（%USERPROFILE%\kanzi-ai\default-project\）——绝对安全
+            string userDir = System.IO.Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                "kanzi-ai", "default-project");
+            return userDir;
+        }
+
+        /// <summary>判断路径是否是 Kanzi Studio 安装目录（严禁在其下创建文件）</summary>
+        private static bool IsStudioInstallDir(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return false;
+            string p = path.ToLowerInvariant();
+            // 安装目录特征：\Studio\Bin\ 或含 \Kanzi <版本>\（如 Kanzi 3_9_8_216 / Kanzi 4_1_2_68）
+            return p.Contains("\\studio\\bin") ||
+                   p.Contains("\\kanzi ") ||
+                   p.Contains("\\kanzi 3_") ||
+                   p.Contains("\\kanzi 4_") ||
+                   p.Contains("rightware");
         }
 
         #endregion

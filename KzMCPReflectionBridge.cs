@@ -144,6 +144,239 @@ namespace KzMCPChatPlugin
             catch { return "(无工程)"; }
         }
 
+        /// <summary>
+        /// <summary>
+        /// 获取当前工程目录（用 PluginInterface 官方接口，不再瞎猜属性名）：
+        ///   1. @project.get_PreviewWorkingDirectory()  → 工程预览工作目录（最准，string）
+        ///   2. @studio.get_KanziWorkspaceDirectory()   → 工作区目录（DirectoryInfo）
+        ///   3. @project.get_BinaryExportDirectory()    → 导出目录（string）
+        /// 取第一个存在且非安装目录的结果；都没有则返回 null（调用方走安全兜底）。
+        /// </summary>
+        public string GetProjectFilePath(Action<string> log = null)
+        {
+            try
+            {
+                // 候选路径列表
+                var candidates = new List<string>();
+                log?.Invoke("[路径探测] 开始，_project=" + (_project == null ? "null" : _project.ToString()) + ", _projectType=" + (_projectType == null ? "null" : _projectType.Name));
+
+                // ① PreviewWorkingDirectory（Project 接口，string，最可能）——直接反射，不依赖 @project 注册
+                if (_project != null)
+                {
+                    try
+                    {
+                        var m = _projectType.GetMethod("get_PreviewWorkingDirectory",
+                            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+                        if (m != null)
+                        {
+                            var v = m.Invoke(_project, null);
+                            log?.Invoke("[路径探测] PreviewWorkingDirectory => " + (v?.ToString() ?? "(null)"));
+                            if (v != null) candidates.Add(v.ToString());
+                        }
+                        else log?.Invoke("[路径探测] PreviewWorkingDirectory 方法不存在");
+                    }
+                    catch (Exception ex) { log?.Invoke("[路径探测] PreviewWorkingDirectory 异常: " + ex.Message); }
+                }
+                else log?.Invoke("[路径探测] _project 为 null，跳过 PreviewWorkingDirectory");
+
+                // ② KanziWorkspaceDirectory（Studio 接口，DirectoryInfo）——直接反射 _studio
+                try
+                {
+                    var m = _studio.GetType().GetMethod("get_KanziWorkspaceDirectory",
+                        System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+                    if (m != null)
+                    {
+                        var v = m.Invoke(_studio, null);
+                        log?.Invoke("[路径探测] KanziWorkspaceDirectory => " + (v?.ToString() ?? "(null)"));
+                        if (v != null)
+                        {
+                            if (v is System.IO.DirectoryInfo di) candidates.Add(di.FullName);
+                            else candidates.Add(v.ToString());
+                        }
+                    }
+                    else log?.Invoke("[路径探测] KanziWorkspaceDirectory 方法不存在");
+                }
+                catch (Exception ex) { log?.Invoke("[路径探测] KanziWorkspace 异常: " + ex.Message); }
+
+                // ③ BinaryExportDirectory（Project 接口，string）——直接反射
+                if (_project != null)
+                {
+                    try
+                    {
+                        var m = _projectType.GetMethod("get_BinaryExportDirectory",
+                            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+                        if (m != null)
+                        {
+                            var v = m.Invoke(_project, null);
+                            if (v != null) candidates.Add(v.ToString());
+                        }
+                    }
+                    catch { }
+                }
+
+                // ④ 老的兜底：探测 Project 属性（保留，防版本差异）
+                try
+                {
+                    if (_project != null)
+                    {
+                        var props = _projectType.GetProperties(
+                            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+                        foreach (var name in new[] { "FileSystemPath", "FileSystemParentDirectory", "FilePath", "ProjectFilePath", "ProjectFile", "FullPath", "Path", "FileName", "ProjectPath", "ProjectDirectory", "ProjectDir", "Directory", "Folder" })
+                        {
+                            var prop = Array.Find(props, p =>
+                                string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
+                            if (prop == null) continue;
+                            try
+                            {
+                                var val = prop.GetValue(_project);
+                                var str = ToPathString(val);
+                                if (!string.IsNullOrEmpty(str)) candidates.Add(str);
+                            }
+                            catch { }
+                        }
+                    }
+                }
+                catch { }
+
+                // 策略5：遍历所有属性，任何指向存在文件/目录的即命中（防未列出的属性名）
+                try
+                {
+                    if (_project != null)
+                    {
+                        var propsAll = _projectType.GetProperties(
+                            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+                        foreach (var prop in propsAll)
+                        {
+                            try
+                            {
+                                var val = prop.GetValue(_project);
+                                var str = ToPathString(val);
+                                if (!string.IsNullOrEmpty(str))
+                                    candidates.Add(str);
+                            }
+                            catch { }
+                        }
+                    }
+                }
+                catch { }
+
+                log?.Invoke("[路径探测] 候选列表 (" + candidates.Count + "): " + string.Join(" | ", candidates.ToArray()));
+
+                // ===== 分级命中（工程目录优先，排除输出目录）=====
+                // 规范化路径（解析 ..）
+                var normalized = new List<string>();
+                foreach (var c in candidates)
+                {
+                    try
+                    {
+                        if (string.IsNullOrEmpty(c)) continue;
+                        normalized.Add(System.IO.Path.GetFullPath(c));
+                    }
+                    catch { }
+                }
+
+                bool IsOutputDir(string dir)
+                {
+                    string d = dir.ToLowerInvariant();
+                    // output/export dirs: bin, application/bin, debug, release, obj
+                    return d.EndsWith("\\bin") || d.Contains("\\application\\bin") ||
+                           d.EndsWith("\\debug") || d.EndsWith("\\release") || d.EndsWith("\\obj");
+                }
+
+                // priority 1: project file (.kzproj/.kzb) parent dir = real project dir
+                //   → candidates 里以 .kzproj/.kzb 结尾的路径，取其目录
+                foreach (var c in normalized)
+                {
+                    if (c.EndsWith(".kzproj", StringComparison.OrdinalIgnoreCase) ||
+                        c.EndsWith(".kzb", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var dir = new System.IO.FileInfo(c).Directory.FullName;
+                        log?.Invoke("[路径探测] 命中工程文件: " + c + " → 目录 " + dir);
+                        if (System.IO.Directory.Exists(dir) && !IsStudioInstallDir(dir))
+                            return dir;
+                    }
+                }
+
+                // 第2优先：存在的目录，且不是输出目录、不是安装目录
+                foreach (var c in normalized)
+                {
+                    if (!System.IO.Directory.Exists(c)) continue;
+                    if (IsStudioInstallDir(c) || IsOutputDir(c)) continue;
+                    log?.Invoke("[路径探测] 命中工程目录: " + c);
+                    return c;
+                }
+
+                // 第3兜底：存在的目录（仅排除安装目录）
+                foreach (var c in normalized)
+                {
+                    if (!System.IO.Directory.Exists(c) || IsStudioInstallDir(c)) continue;
+                    log?.Invoke("[路径探测] 兜底目录: " + c);
+                    return c;
+                }
+
+                log?.Invoke("[路径探测] 全部候选未命中，返回 null");
+                return null;
+            }
+            catch (Exception ex) { log?.Invoke("[路径探测] 方法异常: " + ex.Message); return null; }
+        }
+
+        /// <summary>判断路径是否是 Kanzi Studio 安装目录（严禁在其下创建文件）</summary>
+        public static bool IsStudioInstallDir(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return false;
+            string p = path.ToLowerInvariant();
+            return p.Contains("\\studio\\bin") ||
+                   p.Contains("\\kanzi ") ||
+                   p.Contains("\\kanzi 3_") ||
+                   p.Contains("\\kanzi 4_") ||
+                   p.Contains("rightware");
+        }
+
+        /// <summary>把反射值转成路径字符串（支持 string / FileInfo / DirectoryInfo / Uri）</summary>
+        private static string ToPathString(object val)
+        {
+            if (val == null) return null;
+            if (val is string s) return s;
+            if (val is System.IO.FileInfo fi) return fi.FullName;
+            if (val is System.IO.DirectoryInfo di) return di.FullName;
+            if (val is Uri u) return u.LocalPath;
+            return val.ToString();
+        }
+
+        /// <summary>
+        /// 调试：枚举 Project 类型的所有属性/方法名（供排查工程路径探测问题）。
+        /// 返回格式：每行一个 "属性:类型" 或 "方法(参数数)"。
+        /// </summary>
+        public string DebugProjectTypeInfo()
+        {
+            try
+            {
+                if (_projectType == null) return "(无工程类型)";
+                var sb = new System.Text.StringBuilder();
+                sb.AppendLine("=== Project 类型: " + _projectType.FullName + " ===");
+                var props = _projectType.GetProperties(
+                    System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+                foreach (var p in props)
+                {
+                    object v = null;
+                    try { v = p.GetValue(_project); } catch { v = "(读取失败)"; }
+                    string vs = v == null ? "null" : (v is string ss ? "\"" + ss + "\"" : v.ToString());
+                    if (vs.Length > 80) vs = vs.Substring(0, 80) + "...";
+                    sb.AppendLine("属性: " + p.Name + " : " + p.PropertyType.Name + " = " + vs);
+                }
+                var methods = _projectType.GetMethods(
+                    System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+                foreach (var m in methods)
+                {
+                    if (m.Name.StartsWith("get_") || m.Name.StartsWith("Set") || m.Name.StartsWith("Get") ||
+                        m.Name.Contains("Path") || m.Name.Contains("File") || m.Name.Contains("Dir"))
+                        sb.AppendLine("方法: " + m.Name + "(" + m.GetParameters().Length + " 参数)");
+                }
+                return sb.ToString();
+            }
+            catch (Exception ex) { return "(枚举失败: " + ex.Message + ")"; }
+        }
+
         public bool HasProjectObject => _project != null;
 
         // ====== 生命周期管理 ======

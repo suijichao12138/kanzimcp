@@ -14,7 +14,7 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- 第1行：MCP Server 连接栏 -->
+        <!-- 第1行：统一连接栏（MCP Server + 聊天，一个按钮同时连接） -->
         <Border Grid.Row="0" Background="#1A1A1A" BorderBrush="#444" BorderThickness="1" Margin="0,0,0,4" Padding="6">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -24,44 +24,18 @@
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="MCP" VerticalAlignment="Center"
+                <TextBlock Grid.Column="0" Text="连接" VerticalAlignment="Center"
                            FontSize="12" Foreground="#888" FontWeight="Bold" Margin="0,0,4,0"/>
-                <TextBox Grid.Column="1" x:Name="MCPUrlBox"
-                         Text="ws://10.10.118.152:58080/username"
+                <TextBox Grid.Column="1" x:Name="UrlBox"
+                         Text="ws://<RELAY_HOST>:58080/username"
                          FontSize="11" VerticalAlignment="Center"/>
-                <Button Grid.Column="2" x:Name="ConnectMCPBtn" Content="连接" 
+                <Button Grid.Column="2" x:Name="ConnectBtn" Content="连接" 
                         Width="46" Height="22" FontSize="11" Margin="4,0,2,0"
-                        Click="ConnectMCP_Click"/>
-                <Button Grid.Column="3" x:Name="DisconnectMCPBtn" Content="断开" 
+                        Click="ConnectAll_Click"/>
+                <Button Grid.Column="3" x:Name="DisconnectBtn" Content="断开" 
                         Width="46" Height="22" FontSize="11"
-                        IsEnabled="False" Click="DisconnectMCP_Click"/>
-                <TextBlock Grid.Column="4" x:Name="MCPStatus" Text="⚫" 
-                           FontSize="14" VerticalAlignment="Center" Margin="4,0,0,0"/>
-            </Grid>
-        </Border>
-
-        <!-- 第2行：聊天助手连接栏 -->
-        <Border Grid.Row="1" Background="#1A1A1A" BorderBrush="#444" BorderThickness="1" Margin="0,0,0,4" Padding="6">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="聊天" VerticalAlignment="Center"
-                           FontSize="12" Foreground="#888" FontWeight="Bold" Margin="0,0,4,0"/>
-                <TextBox Grid.Column="1" x:Name="ChatUrlBox"
-                         Text="ws://10.10.118.152:58080/username"
-                         FontSize="11" VerticalAlignment="Center"/>
-                <Button Grid.Column="2" x:Name="ConnectChatBtn" Content="连接" 
-                        Width="46" Height="22" FontSize="11" Margin="4,0,2,0"
-                        Click="ConnectChat_Click"/>
-                <Button Grid.Column="3" x:Name="DisconnectChatBtn" Content="断开" 
-                        Width="46" Height="22" FontSize="11"
-                        IsEnabled="False" Click="DisconnectChat_Click"/>
-                <TextBlock Grid.Column="4" x:Name="ChatStatus" Text="⚫" 
+                        IsEnabled="False" Click="DisconnectAll_Click"/>
+                <TextBlock Grid.Column="4" x:Name="ConnStatus" Text="⚫" 
                            FontSize="14" VerticalAlignment="Center" Margin="4,0,0,0"/>
             </Grid>
         </Border>

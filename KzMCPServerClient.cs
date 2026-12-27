@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
+using System.Net.Http;
 using System.Net.WebSockets;
 using System.Text;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -433,11 +436,12 @@ namespace KzMCPChatPlugin
                 },
                 new {
                     name = "kz_get_node_tree",
-                    description = "获取工程节点树",
+                    description = "获取工程节点树（可指定根节点与深度，默认全量）",
                     inputSchema = new {
                         type = "object",
                         properties = new {
-                            root = new { type = "string", description = "根节点路径（可选）" }
+                            root = new { type = "string", description = "根节点路径（可选，默认根）" },
+                            depth = new { type = "integer", description = "递归深度（1=只列一层子节点；默认全量）" }
                         }
                     }
                 },
@@ -688,6 +692,30 @@ namespace KzMCPChatPlugin
                         },
                         required = new[] { "animation", "action", "keyframes" }
                     }
+                },
+                new {
+                    name = "kz_fetch_result",
+                    description = "下载网关外置的大结果文件到本地会话目录，返回本地文件路径与大小（不返回正文）。下载后用 kz_read_file 按页读取内容。",
+                    inputSchema = new {
+                        type = "object",
+                        properties = new {
+                            url = new { type = "string", description = "外置结果文件 URL（如 http://<RELAY_HOST>:9001/data/xxx.json）" }
+                        },
+                        required = new[] { "url" }
+                    }
+                },
+                new {
+                    name = "kz_read_file",
+                    description = "分块读取本地文件（kz_fetch_result 下载的会话文件）。每页 ≤bytes 字节（默认 3500，低于网关外置阈值不触发再次外置）。先取 page=1，看到(第 x/y 页)提示后用 page=x+1 继续。",
+                    inputSchema = new {
+                        type = "object",
+                        properties = new {
+                            path = new { type = "string", description = "本地文件路径（kz_fetch_result 返回的 path）" },
+                            page = new { type = "integer", description = "页码（默认 1）" },
+                            bytes = new { type = "integer", description = "每页字节数（默认 3500，最大 6000）" }
+                        },
+                        required = new[] { "path" }
+                    }
                 }
             };
         }
@@ -844,8 +872,19 @@ namespace KzMCPChatPlugin
 
                 case "kz_get_node_tree":
                     string root = JsonUtils.GetStr(args, "root");
+                    // 兼容 depth / maxDepth 两个参数名（skill 旧描述用 maxDepth）
+                    int depthLimit = (int)JsonUtils.GetInt(args, "depth", -1);
+                    if (depthLimit < 0)
+                        depthLimit = (int)JsonUtils.GetInt(args, "maxDepth", -1);
                     var tree = _bridge.GetNodeTree(string.IsNullOrEmpty(root) ? null : root);
-                    return Task.FromResult(FormatNodeTree(tree));
+                    return Task.FromResult(FormatNodeTree(tree, depthLimit));
+
+                case "kz_fetch_result":
+                    return Task.FromResult(DownloadToFile(JsonUtils.GetStr(args, "url")));
+
+                case "kz_read_file":
+                    return Task.FromResult(ReadFileChunk(JsonUtils.GetStr(args, "path"),
+                        (int)JsonUtils.GetInt(args, "page", 1), (int)JsonUtils.GetInt(args, "bytes", 3500)));
 
                 case "kz_save_project":
                     _bridge.SaveProject();
@@ -1050,12 +1089,12 @@ namespace KzMCPChatPlugin
             return string.Join("\n", lines);
         }
 
-        private string FormatNodeTree(object tree)
+        private string FormatNodeTree(object tree, int maxDepth = -1)
         {
-            return FormatTreeInner(tree, 0);
+            return FormatTreeInner(tree, 0, maxDepth);
         }
 
-        private string FormatTreeInner(object node, int indent)
+        private string FormatTreeInner(object node, int indent, int maxDepth = -1)
         {
             var dict = node as Dictionary<string, object>;
             if (dict == null)
@@ -1081,13 +1120,91 @@ namespace KzMCPChatPlugin
 
             var lines = new List<string> { $"{prefix}📁 {name} ({type}){propStr}" };
 
-            if (dict.TryGetValue("children", out var rawChildren) && rawChildren is List<object> children)
+            if (maxDepth >= 0 && indent >= maxDepth)
             {
-                foreach (var child in children)
-                    lines.Add(FormatTreeInner(child, indent + 1));
+                // 深度限制：列出子节点名但不再递归展开
+                if (dict.TryGetValue("children", out var rawChildren) && rawChildren is List<object> children)
+                {
+                    var names = children.Select(c =>
+                    {
+                        var cd = c as Dictionary<string, object>;
+                        return cd != null ? JsonUtils.GetStr(cd, "name") : c?.ToString();
+                    }).Where(n => !string.IsNullOrEmpty(n)).ToList();
+                    if (names.Count > 0)
+                        lines.Add($"{prefix}  ↳ {names.Count} 个子节点: {string.Join(", ", names)}");
+                }
+            }
+            else if (dict.TryGetValue("children", out var rawChildren2) && rawChildren2 is List<object> children2)
+            {
+                foreach (var child in children2)
+                    lines.Add(FormatTreeInner(child, indent + 1, maxDepth));
             }
 
             return string.Join("\n", lines);
+        }
+
+        /// <summary>抓取网关外置的大结果文件（进程内 HTTP GET /data/<id>.json）。</summary>
+        private static string ArtifactDir()
+        {
+            var dir = Path.Combine(Path.GetTempPath(), "kanzi-artifacts");
+            try { Directory.CreateDirectory(dir); } catch { }
+            return dir;
+        }
+
+        /// <summary>下载外置文件到本地会话目录，返回路径+大小（不返回正文）。</summary>
+        private string DownloadToFile(string url)
+        {
+            if (string.IsNullOrEmpty(url))
+                return "❌ 参数 url 不能为空";
+            try
+            {
+                using var client = new HttpClient();
+                client.Timeout = TimeSpan.FromSeconds(30);
+                var bytes = client.GetByteArrayAsync(url).GetAwaiter().GetResult();
+
+                var dir = ArtifactDir();
+                var name = Path.GetFileName(new Uri(url).AbsolutePath);
+                if (string.IsNullOrEmpty(name) || !name.EndsWith(".json")) name = "result_" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".json";
+                var path = Path.Combine(dir, name);
+                File.WriteAllBytes(path, bytes);
+
+                return $"✅ 已下载到本地: {path}\n大小: {bytes.Length} 字节\n用 kz_read_file (path=\"{path}\", page=1) 读取内容";
+            }
+            catch (Exception ex)
+            {
+                return $"❌ 下载失败: {ex.Message}（url={url}）";
+            }
+        }
+
+        /// <summary>分块读取本地文件（每页 ≤bytes 字节，默认 3500 避免网关再次外置）。</summary>
+        private string ReadFileChunk(string path, int page = 1, int bytesPerPage = 3500)
+        {
+            if (string.IsNullOrEmpty(path))
+                return "❌ 参数 path 不能为空";
+            if (page < 1) page = 1;
+            if (bytesPerPage < 500) bytesPerPage = 500;
+            if (bytesPerPage > 6000) bytesPerPage = 6000;
+            try
+            {
+                if (!File.Exists(path))
+                    return $"❌ 文件不存在: {path}";
+                var all = File.ReadAllBytes(path);
+                int totalPages = Math.Max(1, (int)Math.Ceiling(all.Length / (double)bytesPerPage));
+                if (page > totalPages)
+                    return $"❌ 页 {page} 超出范围（共 {totalPages} 页）";
+
+                int start = (page - 1) * bytesPerPage;
+                int len = Math.Min(bytesPerPage, all.Length - start);
+                string chunk = Encoding.UTF8.GetString(all, start, len);
+
+                if (totalPages > 1)
+                    return $"（第 {page}/{totalPages} 页，共 {all.Length} 字节；继续用 page={page + 1} 取下一页）\n\n{chunk}";
+                return chunk;
+            }
+            catch (Exception ex)
+            {
+                return $"❌ 读取失败: {ex.Message}（path={path}）";
+            }
         }
 
         #endregion

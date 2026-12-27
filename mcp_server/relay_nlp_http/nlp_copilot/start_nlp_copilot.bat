@@ -13,7 +13,7 @@ set COPILOT_DISABLE_EXTENDED_FIELDS=true
 echo 已加载自定义模型配置：%COPILOT_MODEL%
 echo 正在启动GitHub Copilot CLI...
 
-nlp_worker_acp.exe --relay ws://10.10.118.152:58080/suijichao --mcp-port 9001 --bridge-http http://10.10.118.152:8081/suijichao --cwd D:\suijichao\kanzi\AIBox4
+nlp_worker_acp.exe --relay ws://<RELAY_HOST>:58080/suijichao --mcp-port 9001 --bridge-http http://<RELAY_HOST>:8081/suijichao --cwd D:\suijichao\kanzi\AIBox4
 
 :: 退出后自动清空临时环境变量，不会污染系统全局配置
 set COPILOT_PROVIDER_TYPE=

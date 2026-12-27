@@ -13,3 +13,4 @@ using System.Runtime.InteropServices;
 [assembly: Guid("9A8B7C6D-5E4F-3A2B-1C0D-9E8F7A6B5C4D")]
 [assembly: AssemblyVersion("8.1.0.0")]
 [assembly: AssemblyFileVersion("8.1.0.0")]
+[assembly: AssemblyInformationalVersion("8.1.0.0")]
