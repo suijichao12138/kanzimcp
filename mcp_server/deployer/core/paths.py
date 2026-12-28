@@ -50,6 +50,8 @@ class Paths:
         self.data = self._sub("data", ov.get("data"))
         self.skills = self._sub("data/skills", ov.get("skills"))
         self.plugins = self._sub("data/plugins", ov.get("plugins"))
+        self.knowledge = self._sub("data/knowledge", ov.get("knowledge"))
+        self.knowledge_models = self._sub("data/knowledge/models", ov.get("knowledge_models"))
         self.artifacts = self._sub("data/artifacts", ov.get("artifacts"))
         self.backup = self._sub("_backup", ov.get("backup"))
         # 静态检查：projects 存各工程的代码与报告，tools 存全局共享的 cppCheck.exe
@@ -66,7 +68,8 @@ class Paths:
         """创建所有运行期需要的目录（bin/src 由部署流程创建，这里一并建好）。"""
         for p in (self.bin, self.conf, self.logs, self.src,
                   self.tmp, self.data, self.skills, self.plugins,
-                  self.artifacts, self.backup, self.projects, self.scan_tools):
+                  self.artifacts, self.backup, self.projects, self.scan_tools,
+                  self.knowledge, self.knowledge_models):
             p.mkdir(parents=True, exist_ok=True)
 
     # ── 配置文件路径 ──

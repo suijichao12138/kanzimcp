@@ -63,6 +63,27 @@ def build_users_json(users: list) -> dict:
     return {"users": list(users or [])}
 
 
+def build_relay_config(relay_host: str, relay_port: int, src_root=None) -> dict:
+    """生成 relay 公共配置 config.json（58081 配置服务用）。
+
+    以仓库内 relay_config.example.json 为模板，把 <RELAY_HOST>/<relay> 替换为
+    真实中继机 IP；模板缺失时返回最小可用结构。
+    """
+    template = None
+    if src_root:
+        cand = src_root / "mcp_server/relay_nlp_http/relay/relay_config.example.json"
+        if cand.exists():
+            try:
+                template = json.loads(cand.read_text(encoding="utf-8"))
+            except Exception:                               # noqa: BLE001
+                template = None
+    if not template:
+        template = {"mcp_servers": []}
+    text = json.dumps(template, ensure_ascii=False, indent=2)
+    text = text.replace("<RELAY_HOST>", relay_host).replace("<relay>", relay_host)
+    return json.loads(text)
+
+
 def _cleanup_payload(src: dict) -> dict:
     """收拢 cleanup 字段。字段名严格对应 feishu_bridge._normalize_cleanup:
     enabled / max_age_days / max_files / interval_s。
@@ -171,10 +192,16 @@ def render_all(cfg: dict, paths) -> dict:
     http_cfg = build_http_config(http_params, paths)
     users_cfg = build_users_json(cfg.get("users", []))
     feishu_cfg = build_feishu_config(feishu_params, paths)
+    relay_cfg = build_relay_config(
+        relay_host,
+        int((cp.get("relay", {}) or {}).get("port", 58080)),
+        src_root=paths.src,
+    )
     return {
         str(paths.comp_config("http")): http_cfg,
         str(paths.users_json()): users_cfg,
         str(paths.comp_config("feishu")): feishu_cfg,
+        str(paths.comp_config("relay")): relay_cfg,
     }
 
 

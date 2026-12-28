@@ -617,7 +617,9 @@ class HttpMcpServer:
     RESULT_SUMMARY_CHARS = 120     # 摘要单条截断字符数
 
     def __init__(self, user_manager: UserManager, host="127.0.0.1", port=9001, url_path="/mcp",
-                 skills_dir: str | None = None, plugins_dir: str | None = None):
+                 skills_dir: str | None = None, plugins_dir: str | None = None,
+                 knowledge_dir: str | None = None,
+                 knowledge_models_dir: str | None = None):
         self.users = user_manager
         self.host = host
         self.port = port
@@ -649,6 +651,16 @@ class HttpMcpServer:
             import plugin_docs_mcp as _pdm
             self.plugin_docs_mcp = _pdm.PluginDocsHandler(plugins_dir)
             log.info(f"📦 插件文档 MCP 已启用: 端点 /kanzi_plugin_doc_mcp, 目录 {plugins_dir}")
+        # ★ 统一知识库 MCP（BGE-M3 双语检索）：读 deployer 维护的 data/knowledge
+        self.knowledge_mcp = None
+        if knowledge_dir:
+            import knowledge_mcp as _km
+            models_dir = knowledge_models_dir or os.path.join(knowledge_dir, "models")
+            try:
+                self.knowledge_mcp = _km.KnowledgeMcpHandler(knowledge_dir, models_dir)
+                log.info(f"📚 知识库 MCP 已启用: 端点 /kanzi_knowledge_mcp, 目录 {knowledge_dir}, 模型 {models_dir}")
+            except Exception as e:  # noqa: BLE001
+                log.error(f"❌ 知识库 MCP 初始化失败(端点不启用): {e}")
 
     # ═══════════ 大批量结果外置（2026-09-02 老隋定稿）═══════════
     def set_result_offload(self, tmp_dir=None, ttl=None, public_host=None):
@@ -824,12 +836,13 @@ class HttpMcpServer:
             is_official = path_norm in self.OFFICIAL_ENDPOINTS
             is_skills = path_norm == "/kanzi_skill_mcp"
             is_plugin_docs = path_norm == "/kanzi_plugin_doc_mcp"
-            is_studio = (not is_official) and (not is_skills) and (not is_plugin_docs) and (
+            is_knowledge = path_norm == "/kanzi_knowledge_mcp"
+            is_studio = (not is_official) and (not is_skills) and (not is_plugin_docs) and (not is_knowledge) and (
                 path_norm == self.url_path.rstrip("/")
                 or path_norm == "/"
                 or path_norm == "/kanzistudio_mcp"
             )
-            if not (is_official or is_studio or is_skills or is_plugin_docs):
+            if not (is_official or is_studio or is_skills or is_plugin_docs or is_knowledge):
                 await self._send_http(writer, 404, "text/plain", "Not Found")
                 return
 
@@ -895,6 +908,15 @@ class HttpMcpServer:
                                                       "id": None}))
                     return
                 resp = self.plugin_docs_mcp.handle(req)
+            elif is_knowledge:
+                if self.knowledge_mcp is None:
+                    await self._send_http(writer, 500, "application/json",
+                                          json.dumps({"jsonrpc": "2.0",
+                                                      "error": {"code": -32000,
+                                                                "message": "知识库 MCP 未启用（缺少 --knowledge-dir 参数）"},
+                                                      "id": None}))
+                    return
+                resp = self.knowledge_mcp.handle(req)
             else:
                 resp = await self._handle_jsonrpc(req, username)
             if resp is None:
@@ -1204,6 +1226,10 @@ async def main():
                        help="Skill MCP 数据目录（deployer 维护的独立 skill 仓库，默认不启用）")
     parser.add_argument("--plugins-dir", default=None,
                        help="本地插件文档目录（含 <插件名>/doc 子目录，默认不启用 /kanzi_plugin_doc_mcp 端点）")
+    parser.add_argument("--knowledge-dir", default=None,
+                       help="统一知识库目录（官方 108 篇 + zh/ 中文文件；默认不启用 /kanzi_knowledge_mcp 端点）")
+    parser.add_argument("--knowledge-models-dir", default=None,
+                       help="BGE-M3 模型目录（含 model_int8.onnx + tokenizer；默认 knowledge-dir/models）")
     parser.add_argument("--debug", const=True, nargs="?", default=None,
                        help="开启调试日志")
     args = parser.parse_args()
@@ -1244,7 +1270,9 @@ async def main():
                           hb_interval=hb_interval, hb_max_fails=hb_max_fails,
                           req_check=req_check)
     http_mcp = HttpMcpServer(manager, host, port, skills_dir=args.skills_dir,
-                             plugins_dir=args.plugins_dir)
+                             plugins_dir=args.plugins_dir,
+                             knowledge_dir=args.knowledge_dir,
+                             knowledge_models_dir=args.knowledge_models_dir)
     # 大批量结果外置配置 (阈值/TTL/TMP 目录)
     _e = args.result_threshold_entries
     http_mcp.RESULT_THRESHOLD_ENTRIES = _e if _e is not None else _cfg_int(cfg, "result_threshold_entries", 50)

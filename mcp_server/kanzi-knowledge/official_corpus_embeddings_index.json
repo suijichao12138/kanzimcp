@@ -1,0 +1,3839 @@
+﻿{
+  "version": 2,
+  "entries": [
+    {
+      "id": "task_recipes/animation-clip-workflow#0",
+      "entryId": "task_recipes/animation-clip-workflow",
+      "chunkIndex": 0,
+      "heading": "Step 2: Create Animation Data under the Clip",
+      "offset": 0,
+      "dimension": 384,
+      "bodyHash": "a0bdb3e848dcd5a7"
+    },
+    {
+      "id": "task_recipes/animation-clip-workflow#1",
+      "entryId": "task_recipes/animation-clip-workflow",
+      "chunkIndex": 1,
+      "heading": "Step 6: Bind the Animation Player to the Timeline Sequence",
+      "offset": 1536,
+      "dimension": 384,
+      "bodyHash": "bd89a8d1a94b56eb"
+    },
+    {
+      "id": "task_recipes/animation-clip-workflow#2",
+      "entryId": "task_recipes/animation-clip-workflow",
+      "chunkIndex": 2,
+      "heading": "Step 6: Bind the Animation Player to the Timeline Sequence",
+      "offset": 3072,
+      "dimension": 384,
+      "bodyHash": "16c3a2d5fb9b42e9"
+    },
+    {
+      "id": "task_recipes/animation-clip-workflow#3",
+      "entryId": "task_recipes/animation-clip-workflow",
+      "chunkIndex": 3,
+      "heading": "Step 6: Bind the Animation Player to the Timeline Sequence",
+      "offset": 4608,
+      "dimension": 384,
+      "bodyHash": "f6ba8170b57b377d"
+    },
+    {
+      "id": "task_recipes/blender-import-workflow#0",
+      "entryId": "task_recipes/blender-import-workflow",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 6144,
+      "dimension": 384,
+      "bodyHash": "18d85cf8db7e7504"
+    },
+    {
+      "id": "task_recipes/blender-import-workflow#1",
+      "entryId": "task_recipes/blender-import-workflow",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 7680,
+      "dimension": 384,
+      "bodyHash": "86abb57402a73fe2"
+    },
+    {
+      "id": "task_recipes/blender-import-workflow#2",
+      "entryId": "task_recipes/blender-import-workflow",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 9216,
+      "dimension": 384,
+      "bodyHash": "f32a8f278d40ce28"
+    },
+    {
+      "id": "task_recipes/blender-import-workflow#3",
+      "entryId": "task_recipes/blender-import-workflow",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 10752,
+      "dimension": 384,
+      "bodyHash": "92f2bacb39d41437"
+    },
+    {
+      "id": "task_recipes/bootstrap-project-content#0",
+      "entryId": "task_recipes/bootstrap-project-content",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 12288,
+      "dimension": 384,
+      "bodyHash": "f84d449dbbb152e2"
+    },
+    {
+      "id": "task_recipes/bootstrap-project-content#1",
+      "entryId": "task_recipes/bootstrap-project-content",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 13824,
+      "dimension": 384,
+      "bodyHash": "2cc2b31ac8569568"
+    },
+    {
+      "id": "task_recipes/bootstrap-project-content#2",
+      "entryId": "task_recipes/bootstrap-project-content",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 15360,
+      "dimension": 384,
+      "bodyHash": "0ac3fa30a131957f"
+    },
+    {
+      "id": "task_recipes/bootstrap-project-content#3",
+      "entryId": "task_recipes/bootstrap-project-content",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 16896,
+      "dimension": 384,
+      "bodyHash": "4e5372fb86bd76dc"
+    },
+    {
+      "id": "task_recipes/button-interaction-patterns#0",
+      "entryId": "task_recipes/button-interaction-patterns",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 18432,
+      "dimension": 384,
+      "bodyHash": "912349fc001af5ee"
+    },
+    {
+      "id": "task_recipes/button-interaction-patterns#1",
+      "entryId": "task_recipes/button-interaction-patterns",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 19968,
+      "dimension": 384,
+      "bodyHash": "6746a782229aea04"
+    },
+    {
+      "id": "task_recipes/button-interaction-patterns#2",
+      "entryId": "task_recipes/button-interaction-patterns",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 21504,
+      "dimension": 384,
+      "bodyHash": "d43f6d16d23c6d98"
+    },
+    {
+      "id": "task_recipes/car-model-project-reference#0",
+      "entryId": "task_recipes/car-model-project-reference",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 23040,
+      "dimension": 384,
+      "bodyHash": "583dedb93505e107"
+    },
+    {
+      "id": "task_recipes/car-model-project-reference#1",
+      "entryId": "task_recipes/car-model-project-reference",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 24576,
+      "dimension": 384,
+      "bodyHash": "4c6a806f16be6ecc"
+    },
+    {
+      "id": "task_recipes/car-model-project-reference#2",
+      "entryId": "task_recipes/car-model-project-reference",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 26112,
+      "dimension": 384,
+      "bodyHash": "7d7837e5adacb05a"
+    },
+    {
+      "id": "task_recipes/car-model-project-reference#3",
+      "entryId": "task_recipes/car-model-project-reference",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 27648,
+      "dimension": 384,
+      "bodyHash": "7d3c763cb1a4abc5"
+    },
+    {
+      "id": "task_recipes/car-model-project-reference#4",
+      "entryId": "task_recipes/car-model-project-reference",
+      "chunkIndex": 4,
+      "heading": "",
+      "offset": 29184,
+      "dimension": 384,
+      "bodyHash": "9c6f2788b1fd875e"
+    },
+    {
+      "id": "task_recipes/car-model-project-reference#5",
+      "entryId": "task_recipes/car-model-project-reference",
+      "chunkIndex": 5,
+      "heading": "",
+      "offset": 30720,
+      "dimension": 384,
+      "bodyHash": "f224103d69c64203"
+    },
+    {
+      "id": "task_recipes/car-model-project-reference#6",
+      "entryId": "task_recipes/car-model-project-reference",
+      "chunkIndex": 6,
+      "heading": "",
+      "offset": 32256,
+      "dimension": 384,
+      "bodyHash": "152d455f0acdf3ec"
+    },
+    {
+      "id": "task_recipes/car-model-project-reference#7",
+      "entryId": "task_recipes/car-model-project-reference",
+      "chunkIndex": 7,
+      "heading": "",
+      "offset": 33792,
+      "dimension": 384,
+      "bodyHash": "c3ba24809e1f186d"
+    },
+    {
+      "id": "task_recipes/car-model-project-reference#8",
+      "entryId": "task_recipes/car-model-project-reference",
+      "chunkIndex": 8,
+      "heading": "",
+      "offset": 35328,
+      "dimension": 384,
+      "bodyHash": "940a54b78bc054fc"
+    },
+    {
+      "id": "task_recipes/car-model-project-reference#9",
+      "entryId": "task_recipes/car-model-project-reference",
+      "chunkIndex": 9,
+      "heading": "",
+      "offset": 36864,
+      "dimension": 384,
+      "bodyHash": "cd05d508c1a7abc9"
+    },
+    {
+      "id": "task_recipes/car-model-project-reference#10",
+      "entryId": "task_recipes/car-model-project-reference",
+      "chunkIndex": 10,
+      "heading": "",
+      "offset": 38400,
+      "dimension": 384,
+      "bodyHash": "a0be4c020e6440b3"
+    },
+    {
+      "id": "task_recipes/car-model-project-reference#11",
+      "entryId": "task_recipes/car-model-project-reference",
+      "chunkIndex": 11,
+      "heading": "",
+      "offset": 39936,
+      "dimension": 384,
+      "bodyHash": "4efc7d8ae7d37113"
+    },
+    {
+      "id": "task_recipes/car-model-project-reference#12",
+      "entryId": "task_recipes/car-model-project-reference",
+      "chunkIndex": 12,
+      "heading": "",
+      "offset": 41472,
+      "dimension": 384,
+      "bodyHash": "36f78cc003eda21d"
+    },
+    {
+      "id": "task_recipes/car-model-project-reference#13",
+      "entryId": "task_recipes/car-model-project-reference",
+      "chunkIndex": 13,
+      "heading": "",
+      "offset": 43008,
+      "dimension": 384,
+      "bodyHash": "a9e49fb99de48833"
+    },
+    {
+      "id": "task_recipes/car-model-project-reference#14",
+      "entryId": "task_recipes/car-model-project-reference",
+      "chunkIndex": 14,
+      "heading": "",
+      "offset": 44544,
+      "dimension": 384,
+      "bodyHash": "c76077d6524121dc"
+    },
+    {
+      "id": "task_recipes/car-model-project-reference#15",
+      "entryId": "task_recipes/car-model-project-reference",
+      "chunkIndex": 15,
+      "heading": "",
+      "offset": 46080,
+      "dimension": 384,
+      "bodyHash": "df323725b2d8fffd"
+    },
+    {
+      "id": "task_recipes/car-model-project-reference#16",
+      "entryId": "task_recipes/car-model-project-reference",
+      "chunkIndex": 16,
+      "heading": "",
+      "offset": 47616,
+      "dimension": 384,
+      "bodyHash": "ff309ae7de2e7cca"
+    },
+    {
+      "id": "task_recipes/car-model-project-reference#17",
+      "entryId": "task_recipes/car-model-project-reference",
+      "chunkIndex": 17,
+      "heading": "",
+      "offset": 49152,
+      "dimension": 384,
+      "bodyHash": "1dd9cd3b8128885a"
+    },
+    {
+      "id": "task_recipes/create-custom-emissive-material#0",
+      "entryId": "task_recipes/create-custom-emissive-material",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 50688,
+      "dimension": 384,
+      "bodyHash": "f9be0ea7ce643653"
+    },
+    {
+      "id": "task_recipes/create-custom-emissive-material#1",
+      "entryId": "task_recipes/create-custom-emissive-material",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 52224,
+      "dimension": 384,
+      "bodyHash": "6591f4cfe48bd668"
+    },
+    {
+      "id": "task_recipes/create-custom-emissive-material#2",
+      "entryId": "task_recipes/create-custom-emissive-material",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 53760,
+      "dimension": 384,
+      "bodyHash": "313c062d3504e984"
+    },
+    {
+      "id": "task_recipes/create-custom-emissive-material#3",
+      "entryId": "task_recipes/create-custom-emissive-material",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 55296,
+      "dimension": 384,
+      "bodyHash": "b0724be89eb52142"
+    },
+    {
+      "id": "task_recipes/create-textured-pbr-material#0",
+      "entryId": "task_recipes/create-textured-pbr-material",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 56832,
+      "dimension": 384,
+      "bodyHash": "a3d72e739ddef12b"
+    },
+    {
+      "id": "task_recipes/create-textured-pbr-material#1",
+      "entryId": "task_recipes/create-textured-pbr-material",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 58368,
+      "dimension": 384,
+      "bodyHash": "feb33a3896a9a8d0"
+    },
+    {
+      "id": "task_recipes/create-textured-pbr-material#2",
+      "entryId": "task_recipes/create-textured-pbr-material",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 59904,
+      "dimension": 384,
+      "bodyHash": "9977eabc37bb4ba1"
+    },
+    {
+      "id": "task_recipes/datasource-binding-impact-analysis#0",
+      "entryId": "task_recipes/datasource-binding-impact-analysis",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 61440,
+      "dimension": 384,
+      "bodyHash": "e795208118a3d8ee"
+    },
+    {
+      "id": "task_recipes/datasource-binding-impact-analysis#1",
+      "entryId": "task_recipes/datasource-binding-impact-analysis",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 62976,
+      "dimension": 384,
+      "bodyHash": "04e03ce2e1ab4a0a"
+    },
+    {
+      "id": "task_recipes/datasource-setup-workflow#0",
+      "entryId": "task_recipes/datasource-setup-workflow",
+      "chunkIndex": 0,
+      "heading": "Step 3: Assign Data Source to a Node Tree",
+      "offset": 64512,
+      "dimension": 384,
+      "bodyHash": "d46d80581840d166"
+    },
+    {
+      "id": "task_recipes/datasource-setup-workflow#1",
+      "entryId": "task_recipes/datasource-setup-workflow",
+      "chunkIndex": 1,
+      "heading": "Step 5: Update Data at Runtime",
+      "offset": 66048,
+      "dimension": 384,
+      "bodyHash": "9da2876a135d939b"
+    },
+    {
+      "id": "task_recipes/datasource-setup-workflow#2",
+      "entryId": "task_recipes/datasource-setup-workflow",
+      "chunkIndex": 2,
+      "heading": "Step 5: Update Data at Runtime",
+      "offset": 67584,
+      "dimension": 384,
+      "bodyHash": "d10cbd0a27e8cae6"
+    },
+    {
+      "id": "task_recipes/door-animation#0",
+      "entryId": "task_recipes/door-animation",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 69120,
+      "dimension": 384,
+      "bodyHash": "891921e7213914db"
+    },
+    {
+      "id": "task_recipes/door-animation#1",
+      "entryId": "task_recipes/door-animation",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 70656,
+      "dimension": 384,
+      "bodyHash": "e63282ac6fe974c9"
+    },
+    {
+      "id": "task_recipes/door-animation#2",
+      "entryId": "task_recipes/door-animation",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 72192,
+      "dimension": 384,
+      "bodyHash": "beae4f766976d7c6"
+    },
+    {
+      "id": "task_recipes/find-resource-usages#0",
+      "entryId": "task_recipes/find-resource-usages",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 73728,
+      "dimension": 384,
+      "bodyHash": "f92adee4c7aed3d1"
+    },
+    {
+      "id": "task_recipes/find-resource-usages#1",
+      "entryId": "task_recipes/find-resource-usages",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 75264,
+      "dimension": 384,
+      "bodyHash": "6bd67252be24c7ba"
+    },
+    {
+      "id": "task_recipes/find-resource-usages#2",
+      "entryId": "task_recipes/find-resource-usages",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 76800,
+      "dimension": 384,
+      "bodyHash": "5de3959649763f2d"
+    },
+    {
+      "id": "task_recipes/import-3d-asset#0",
+      "entryId": "task_recipes/import-3d-asset",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 78336,
+      "dimension": 384,
+      "bodyHash": "059b4c86965b7254"
+    },
+    {
+      "id": "task_recipes/import-3d-asset#1",
+      "entryId": "task_recipes/import-3d-asset",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 79872,
+      "dimension": 384,
+      "bodyHash": "8f898b0806f5c392"
+    },
+    {
+      "id": "task_recipes/import-3d-asset#2",
+      "entryId": "task_recipes/import-3d-asset",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 81408,
+      "dimension": 384,
+      "bodyHash": "a5bae75cc1e9ba86"
+    },
+    {
+      "id": "task_recipes/import-3d-asset#3",
+      "entryId": "task_recipes/import-3d-asset",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 82944,
+      "dimension": 384,
+      "bodyHash": "bc324f6b1fc58bd8"
+    },
+    {
+      "id": "task_recipes/import-image-workflow#0",
+      "entryId": "task_recipes/import-image-workflow",
+      "chunkIndex": 0,
+      "heading": "Mode: hdr_full",
+      "offset": 84480,
+      "dimension": 384,
+      "bodyHash": "c37812455f53d8bf"
+    },
+    {
+      "id": "task_recipes/import-image-workflow#1",
+      "entryId": "task_recipes/import-image-workflow",
+      "chunkIndex": 1,
+      "heading": "File Format Support",
+      "offset": 86016,
+      "dimension": 384,
+      "bodyHash": "de64398add7a7153"
+    },
+    {
+      "id": "task_recipes/import-image-workflow#2",
+      "entryId": "task_recipes/import-image-workflow",
+      "chunkIndex": 2,
+      "heading": "File Format Support",
+      "offset": 87552,
+      "dimension": 384,
+      "bodyHash": "3aec6610377ddec2"
+    },
+    {
+      "id": "task_recipes/import-kzexport-workflow#0",
+      "entryId": "task_recipes/import-kzexport-workflow",
+      "chunkIndex": 0,
+      "heading": "API Details",
+      "offset": 89088,
+      "dimension": 384,
+      "bodyHash": "41e34b0f6f09eade"
+    },
+    {
+      "id": "task_recipes/import-kzexport-workflow#1",
+      "entryId": "task_recipes/import-kzexport-workflow",
+      "chunkIndex": 1,
+      "heading": "API Details",
+      "offset": 90624,
+      "dimension": 384,
+      "bodyHash": "60a41c4e06fb9c6b"
+    },
+    {
+      "id": "task_recipes/render-pass-quickstart#0",
+      "entryId": "task_recipes/render-pass-quickstart",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 92160,
+      "dimension": 384,
+      "bodyHash": "d50f3a115fd9049f"
+    },
+    {
+      "id": "task_recipes/render-pass-quickstart#1",
+      "entryId": "task_recipes/render-pass-quickstart",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 93696,
+      "dimension": 384,
+      "bodyHash": "44d96899a97c2e48"
+    },
+    {
+      "id": "task_recipes/render-pass-quickstart#2",
+      "entryId": "task_recipes/render-pass-quickstart",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 95232,
+      "dimension": 384,
+      "bodyHash": "322758272b1513f1"
+    },
+    {
+      "id": "task_recipes/renderpass-performance-review#0",
+      "entryId": "task_recipes/renderpass-performance-review",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 96768,
+      "dimension": 384,
+      "bodyHash": "ebf65c237bef70ed"
+    },
+    {
+      "id": "task_recipes/reorder-and-reparent-nodes#0",
+      "entryId": "task_recipes/reorder-and-reparent-nodes",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 98304,
+      "dimension": 384,
+      "bodyHash": "ea38d5a8c9fa4a1b"
+    },
+    {
+      "id": "task_recipes/reorder-and-reparent-nodes#1",
+      "entryId": "task_recipes/reorder-and-reparent-nodes",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 99840,
+      "dimension": 384,
+      "bodyHash": "8d2b0bbd4db940da"
+    },
+    {
+      "id": "task_recipes/reorder-and-reparent-nodes#2",
+      "entryId": "task_recipes/reorder-and-reparent-nodes",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 101376,
+      "dimension": 384,
+      "bodyHash": "08dd0559454a3c3d"
+    },
+    {
+      "id": "task_recipes/run-performance-analysis#0",
+      "entryId": "task_recipes/run-performance-analysis",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 102912,
+      "dimension": 384,
+      "bodyHash": "ca6713d7ca9142d6"
+    },
+    {
+      "id": "task_recipes/run-performance-analysis#1",
+      "entryId": "task_recipes/run-performance-analysis",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 104448,
+      "dimension": 384,
+      "bodyHash": "8921b5d491295879"
+    },
+    {
+      "id": "task_recipes/run-performance-analysis#2",
+      "entryId": "task_recipes/run-performance-analysis",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 105984,
+      "dimension": 384,
+      "bodyHash": "4c47904a8161e628"
+    },
+    {
+      "id": "task_recipes/run-performance-analysis#3",
+      "entryId": "task_recipes/run-performance-analysis",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 107520,
+      "dimension": 384,
+      "bodyHash": "c162ced4bdc45d8a"
+    },
+    {
+      "id": "task_recipes/run-performance-analysis#4",
+      "entryId": "task_recipes/run-performance-analysis",
+      "chunkIndex": 4,
+      "heading": "",
+      "offset": 109056,
+      "dimension": 384,
+      "bodyHash": "6ed0174036aec59c"
+    },
+    {
+      "id": "task_recipes/run-performance-analysis#5",
+      "entryId": "task_recipes/run-performance-analysis",
+      "chunkIndex": 5,
+      "heading": "",
+      "offset": 110592,
+      "dimension": 384,
+      "bodyHash": "77ef59f7912bcf02"
+    },
+    {
+      "id": "task_recipes/run-performance-analysis#6",
+      "entryId": "task_recipes/run-performance-analysis",
+      "chunkIndex": 6,
+      "heading": "",
+      "offset": 112128,
+      "dimension": 384,
+      "bodyHash": "6e08812abbe8fe44"
+    },
+    {
+      "id": "task_recipes/run-performance-analysis#7",
+      "entryId": "task_recipes/run-performance-analysis",
+      "chunkIndex": 7,
+      "heading": "",
+      "offset": 113664,
+      "dimension": 384,
+      "bodyHash": "f52f072f22d3faa2"
+    },
+    {
+      "id": "task_recipes/run-performance-analysis#8",
+      "entryId": "task_recipes/run-performance-analysis",
+      "chunkIndex": 8,
+      "heading": "",
+      "offset": 115200,
+      "dimension": 384,
+      "bodyHash": "3b2cf7f11acd0844"
+    },
+    {
+      "id": "task_recipes/shader-graph-combos#0",
+      "entryId": "task_recipes/shader-graph-combos",
+      "chunkIndex": 0,
+      "heading": "A \u2014 Use an imported texture as the albedo input",
+      "offset": 116736,
+      "dimension": 384,
+      "bodyHash": "d72f99c34cd66bba"
+    },
+    {
+      "id": "task_recipes/shader-graph-combos#1",
+      "entryId": "task_recipes/shader-graph-combos",
+      "chunkIndex": 1,
+      "heading": "B \u2014 Duplicate a graph and tint it red",
+      "offset": 118272,
+      "dimension": 384,
+      "bodyHash": "ae825c65f1572123"
+    },
+    {
+      "id": "task_recipes/shader-graph-combos#2",
+      "entryId": "task_recipes/shader-graph-combos",
+      "chunkIndex": 2,
+      "heading": "C \u2014 Create a PBR shader graph and assign it to the selected mesh",
+      "offset": 119808,
+      "dimension": 384,
+      "bodyHash": "eff815bfede6af8e"
+    },
+    {
+      "id": "task_recipes/shader-graph-combos#3",
+      "entryId": "task_recipes/shader-graph-combos",
+      "chunkIndex": 3,
+      "heading": "C \u2014 Create a PBR shader graph and assign it to the selected mesh",
+      "offset": 121344,
+      "dimension": 384,
+      "bodyHash": "24ae5670b4fd8524"
+    },
+    {
+      "id": "task_recipes/shader-graph-combos#4",
+      "entryId": "task_recipes/shader-graph-combos",
+      "chunkIndex": 4,
+      "heading": "C \u2014 Create a PBR shader graph and assign it to the selected mesh",
+      "offset": 122880,
+      "dimension": 384,
+      "bodyHash": "7f4a077f6cd94e41"
+    },
+    {
+      "id": "task_recipes/shader-graph-combos#5",
+      "entryId": "task_recipes/shader-graph-combos",
+      "chunkIndex": 5,
+      "heading": "When NOT to use these combos",
+      "offset": 124416,
+      "dimension": 384,
+      "bodyHash": "71e08859be910f69"
+    },
+    {
+      "id": "task_recipes/shader-graph-combos#6",
+      "entryId": "task_recipes/shader-graph-combos",
+      "chunkIndex": 6,
+      "heading": "When NOT to use these combos",
+      "offset": 125952,
+      "dimension": 384,
+      "bodyHash": "ad4c602d428d4345"
+    },
+    {
+      "id": "task_recipes/shader-graph-emissive-glow#0",
+      "entryId": "task_recipes/shader-graph-emissive-glow",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 127488,
+      "dimension": 384,
+      "bodyHash": "14ed575502ada2e0"
+    },
+    {
+      "id": "task_recipes/shader-graph-emissive-glow#1",
+      "entryId": "task_recipes/shader-graph-emissive-glow",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 129024,
+      "dimension": 384,
+      "bodyHash": "d71c73ac8fbe2170"
+    },
+    {
+      "id": "task_recipes/shader-graph-emissive-glow#2",
+      "entryId": "task_recipes/shader-graph-emissive-glow",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 130560,
+      "dimension": 384,
+      "bodyHash": "42d7a7b04e2e2b70"
+    },
+    {
+      "id": "task_recipes/shader-graph-emissive-glow#3",
+      "entryId": "task_recipes/shader-graph-emissive-glow",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 132096,
+      "dimension": 384,
+      "bodyHash": "f0fc7ad8261c7684"
+    },
+    {
+      "id": "task_recipes/shader-graph-emissive-glow#4",
+      "entryId": "task_recipes/shader-graph-emissive-glow",
+      "chunkIndex": 4,
+      "heading": "",
+      "offset": 133632,
+      "dimension": 384,
+      "bodyHash": "d187073d561e103a"
+    },
+    {
+      "id": "task_recipes/shader-graph-emissive-glow#5",
+      "entryId": "task_recipes/shader-graph-emissive-glow",
+      "chunkIndex": 5,
+      "heading": "",
+      "offset": 135168,
+      "dimension": 384,
+      "bodyHash": "83f68448c0b624bc"
+    },
+    {
+      "id": "task_recipes/shader-graph-emissive-glow#6",
+      "entryId": "task_recipes/shader-graph-emissive-glow",
+      "chunkIndex": 6,
+      "heading": "",
+      "offset": 136704,
+      "dimension": 384,
+      "bodyHash": "b6d97c9bdbf428c7"
+    },
+    {
+      "id": "task_recipes/shader-graph-fresnel-rim#0",
+      "entryId": "task_recipes/shader-graph-fresnel-rim",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 138240,
+      "dimension": 384,
+      "bodyHash": "2a1ef17cc4f1fd0d"
+    },
+    {
+      "id": "task_recipes/shader-graph-fresnel-rim#1",
+      "entryId": "task_recipes/shader-graph-fresnel-rim",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 139776,
+      "dimension": 384,
+      "bodyHash": "90cee3a304cf8878"
+    },
+    {
+      "id": "task_recipes/shader-graph-fresnel-rim#2",
+      "entryId": "task_recipes/shader-graph-fresnel-rim",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 141312,
+      "dimension": 384,
+      "bodyHash": "87a92a35f3c7a2f2"
+    },
+    {
+      "id": "task_recipes/shader-graph-fresnel-rim#3",
+      "entryId": "task_recipes/shader-graph-fresnel-rim",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 142848,
+      "dimension": 384,
+      "bodyHash": "fbbadba8ac46a14a"
+    },
+    {
+      "id": "task_recipes/shader-graph-fresnel-rim#4",
+      "entryId": "task_recipes/shader-graph-fresnel-rim",
+      "chunkIndex": 4,
+      "heading": "",
+      "offset": 144384,
+      "dimension": 384,
+      "bodyHash": "d3212608edcfbabb"
+    },
+    {
+      "id": "task_recipes/shader-graph-fresnel-rim#5",
+      "entryId": "task_recipes/shader-graph-fresnel-rim",
+      "chunkIndex": 5,
+      "heading": "",
+      "offset": 145920,
+      "dimension": 384,
+      "bodyHash": "42a995ffb9573958"
+    },
+    {
+      "id": "task_recipes/shader-graph-fresnel-rim#6",
+      "entryId": "task_recipes/shader-graph-fresnel-rim",
+      "chunkIndex": 6,
+      "heading": "",
+      "offset": 147456,
+      "dimension": 384,
+      "bodyHash": "a840a30a167d9ad1"
+    },
+    {
+      "id": "task_recipes/shader-graph-fresnel-rim#7",
+      "entryId": "task_recipes/shader-graph-fresnel-rim",
+      "chunkIndex": 7,
+      "heading": "",
+      "offset": 148992,
+      "dimension": 384,
+      "bodyHash": "d02a5328fe6d0403"
+    },
+    {
+      "id": "task_recipes/shader-graph-glass-look#0",
+      "entryId": "task_recipes/shader-graph-glass-look",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 150528,
+      "dimension": 384,
+      "bodyHash": "eb792c9813b437be"
+    },
+    {
+      "id": "task_recipes/shader-graph-glass-look#1",
+      "entryId": "task_recipes/shader-graph-glass-look",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 152064,
+      "dimension": 384,
+      "bodyHash": "bc7a463300dda4c9"
+    },
+    {
+      "id": "task_recipes/shader-graph-glass-look#2",
+      "entryId": "task_recipes/shader-graph-glass-look",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 153600,
+      "dimension": 384,
+      "bodyHash": "474daab980167329"
+    },
+    {
+      "id": "task_recipes/shader-graph-glass-look#3",
+      "entryId": "task_recipes/shader-graph-glass-look",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 155136,
+      "dimension": 384,
+      "bodyHash": "0bc46df711ddddd7"
+    },
+    {
+      "id": "task_recipes/shader-graph-glass-look#4",
+      "entryId": "task_recipes/shader-graph-glass-look",
+      "chunkIndex": 4,
+      "heading": "",
+      "offset": 156672,
+      "dimension": 384,
+      "bodyHash": "d8e531f9ebff6b11"
+    },
+    {
+      "id": "task_recipes/shader-graph-glass-look#5",
+      "entryId": "task_recipes/shader-graph-glass-look",
+      "chunkIndex": 5,
+      "heading": "",
+      "offset": 158208,
+      "dimension": 384,
+      "bodyHash": "5ead86b50d1063dc"
+    },
+    {
+      "id": "task_recipes/shader-graph-glass-look#6",
+      "entryId": "task_recipes/shader-graph-glass-look",
+      "chunkIndex": 6,
+      "heading": "",
+      "offset": 159744,
+      "dimension": 384,
+      "bodyHash": "04f04952dca304ef"
+    },
+    {
+      "id": "task_recipes/shader-graph-glsl-code-beckmann#0",
+      "entryId": "task_recipes/shader-graph-glsl-code-beckmann",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 161280,
+      "dimension": 384,
+      "bodyHash": "9538a56328cddce1"
+    },
+    {
+      "id": "task_recipes/shader-graph-glsl-code-beckmann#1",
+      "entryId": "task_recipes/shader-graph-glsl-code-beckmann",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 162816,
+      "dimension": 384,
+      "bodyHash": "f9385527b3352ba3"
+    },
+    {
+      "id": "task_recipes/shader-graph-glsl-code-beckmann#2",
+      "entryId": "task_recipes/shader-graph-glsl-code-beckmann",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 164352,
+      "dimension": 384,
+      "bodyHash": "3569a3027d35be9b"
+    },
+    {
+      "id": "task_recipes/shader-graph-glsl-code-beckmann#3",
+      "entryId": "task_recipes/shader-graph-glsl-code-beckmann",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 165888,
+      "dimension": 384,
+      "bodyHash": "255e44263fa6dd28"
+    },
+    {
+      "id": "task_recipes/shader-graph-glsl-code-beckmann#4",
+      "entryId": "task_recipes/shader-graph-glsl-code-beckmann",
+      "chunkIndex": 4,
+      "heading": "",
+      "offset": 167424,
+      "dimension": 384,
+      "bodyHash": "f87544a5d60140cd"
+    },
+    {
+      "id": "task_recipes/shader-graph-glsl-code-beckmann#5",
+      "entryId": "task_recipes/shader-graph-glsl-code-beckmann",
+      "chunkIndex": 5,
+      "heading": "",
+      "offset": 168960,
+      "dimension": 384,
+      "bodyHash": "025c1b491a5e4c34"
+    },
+    {
+      "id": "task_recipes/shader-graph-glsl-code-beckmann#6",
+      "entryId": "task_recipes/shader-graph-glsl-code-beckmann",
+      "chunkIndex": 6,
+      "heading": "",
+      "offset": 170496,
+      "dimension": 384,
+      "bodyHash": "88d56cba492b58fd"
+    },
+    {
+      "id": "task_recipes/shader-graph-glsl-code-fbm-noise#0",
+      "entryId": "task_recipes/shader-graph-glsl-code-fbm-noise",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 172032,
+      "dimension": 384,
+      "bodyHash": "05f1649b40f745fd"
+    },
+    {
+      "id": "task_recipes/shader-graph-glsl-code-fbm-noise#1",
+      "entryId": "task_recipes/shader-graph-glsl-code-fbm-noise",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 173568,
+      "dimension": 384,
+      "bodyHash": "746106be0043a404"
+    },
+    {
+      "id": "task_recipes/shader-graph-glsl-code-fbm-noise#2",
+      "entryId": "task_recipes/shader-graph-glsl-code-fbm-noise",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 175104,
+      "dimension": 384,
+      "bodyHash": "74c1c70c101d12d0"
+    },
+    {
+      "id": "task_recipes/shader-graph-glsl-code-fbm-noise#3",
+      "entryId": "task_recipes/shader-graph-glsl-code-fbm-noise",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 176640,
+      "dimension": 384,
+      "bodyHash": "139e06541a7c5d12"
+    },
+    {
+      "id": "task_recipes/shader-graph-glsl-code-fbm-noise#4",
+      "entryId": "task_recipes/shader-graph-glsl-code-fbm-noise",
+      "chunkIndex": 4,
+      "heading": "",
+      "offset": 178176,
+      "dimension": 384,
+      "bodyHash": "294a4fc97803bd33"
+    },
+    {
+      "id": "task_recipes/shader-graph-glsl-code-fbm-noise#5",
+      "entryId": "task_recipes/shader-graph-glsl-code-fbm-noise",
+      "chunkIndex": 5,
+      "heading": "",
+      "offset": 179712,
+      "dimension": 384,
+      "bodyHash": "509353fceba1475e"
+    },
+    {
+      "id": "task_recipes/shader-graph-glsl-code-fbm-noise#6",
+      "entryId": "task_recipes/shader-graph-glsl-code-fbm-noise",
+      "chunkIndex": 6,
+      "heading": "",
+      "offset": 181248,
+      "dimension": 384,
+      "bodyHash": "e70d62c703ca9682"
+    },
+    {
+      "id": "task_recipes/shader-graph-glsl-code-fbm-noise#7",
+      "entryId": "task_recipes/shader-graph-glsl-code-fbm-noise",
+      "chunkIndex": 7,
+      "heading": "",
+      "offset": 182784,
+      "dimension": 384,
+      "bodyHash": "055dca5ab2518e6b"
+    },
+    {
+      "id": "task_recipes/shader-graph-glsl-code-fbm-noise#8",
+      "entryId": "task_recipes/shader-graph-glsl-code-fbm-noise",
+      "chunkIndex": 8,
+      "heading": "",
+      "offset": 184320,
+      "dimension": 384,
+      "bodyHash": "72cd579ebde18317"
+    },
+    {
+      "id": "task_recipes/shader-graph-glsl-code-subsurface-scattering#0",
+      "entryId": "task_recipes/shader-graph-glsl-code-subsurface-scattering",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 185856,
+      "dimension": 384,
+      "bodyHash": "017ca60aa051d011"
+    },
+    {
+      "id": "task_recipes/shader-graph-glsl-code-subsurface-scattering#1",
+      "entryId": "task_recipes/shader-graph-glsl-code-subsurface-scattering",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 187392,
+      "dimension": 384,
+      "bodyHash": "d246d518c7dd865b"
+    },
+    {
+      "id": "task_recipes/shader-graph-glsl-code-subsurface-scattering#2",
+      "entryId": "task_recipes/shader-graph-glsl-code-subsurface-scattering",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 188928,
+      "dimension": 384,
+      "bodyHash": "d9ff67da199baa7f"
+    },
+    {
+      "id": "task_recipes/shader-graph-glsl-code-subsurface-scattering#3",
+      "entryId": "task_recipes/shader-graph-glsl-code-subsurface-scattering",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 190464,
+      "dimension": 384,
+      "bodyHash": "13a3e7379c688fa4"
+    },
+    {
+      "id": "task_recipes/shader-graph-glsl-code-subsurface-scattering#4",
+      "entryId": "task_recipes/shader-graph-glsl-code-subsurface-scattering",
+      "chunkIndex": 4,
+      "heading": "",
+      "offset": 192000,
+      "dimension": 384,
+      "bodyHash": "a125dc6ffc1a4d2d"
+    },
+    {
+      "id": "task_recipes/shader-graph-glsl-code-subsurface-scattering#5",
+      "entryId": "task_recipes/shader-graph-glsl-code-subsurface-scattering",
+      "chunkIndex": 5,
+      "heading": "",
+      "offset": 193536,
+      "dimension": 384,
+      "bodyHash": "472c657c3c89c4b8"
+    },
+    {
+      "id": "task_recipes/shader-graph-glsl-code-subsurface-scattering#6",
+      "entryId": "task_recipes/shader-graph-glsl-code-subsurface-scattering",
+      "chunkIndex": 6,
+      "heading": "",
+      "offset": 195072,
+      "dimension": 384,
+      "bodyHash": "b3f06a80631dc0a2"
+    },
+    {
+      "id": "task_recipes/shader-graph-procedural-stripes#0",
+      "entryId": "task_recipes/shader-graph-procedural-stripes",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 196608,
+      "dimension": 384,
+      "bodyHash": "860e19b51bb97a2e"
+    },
+    {
+      "id": "task_recipes/shader-graph-procedural-stripes#1",
+      "entryId": "task_recipes/shader-graph-procedural-stripes",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 198144,
+      "dimension": 384,
+      "bodyHash": "944f1001ef5da407"
+    },
+    {
+      "id": "task_recipes/shader-graph-procedural-stripes#2",
+      "entryId": "task_recipes/shader-graph-procedural-stripes",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 199680,
+      "dimension": 384,
+      "bodyHash": "da24a9a26cf30a5b"
+    },
+    {
+      "id": "task_recipes/shader-graph-procedural-stripes#3",
+      "entryId": "task_recipes/shader-graph-procedural-stripes",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 201216,
+      "dimension": 384,
+      "bodyHash": "08885efca446244f"
+    },
+    {
+      "id": "task_recipes/shader-graph-procedural-stripes#4",
+      "entryId": "task_recipes/shader-graph-procedural-stripes",
+      "chunkIndex": 4,
+      "heading": "",
+      "offset": 202752,
+      "dimension": 384,
+      "bodyHash": "0432af672b2a42f1"
+    },
+    {
+      "id": "task_recipes/shader-graph-procedural-stripes#5",
+      "entryId": "task_recipes/shader-graph-procedural-stripes",
+      "chunkIndex": 5,
+      "heading": "",
+      "offset": 204288,
+      "dimension": 384,
+      "bodyHash": "e0de65599acc622f"
+    },
+    {
+      "id": "task_recipes/shader-graph-uv-scroll-texture#0",
+      "entryId": "task_recipes/shader-graph-uv-scroll-texture",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 205824,
+      "dimension": 384,
+      "bodyHash": "3ec094569184f1a9"
+    },
+    {
+      "id": "task_recipes/shader-graph-uv-scroll-texture#1",
+      "entryId": "task_recipes/shader-graph-uv-scroll-texture",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 207360,
+      "dimension": 384,
+      "bodyHash": "d972b2949e11e5c5"
+    },
+    {
+      "id": "task_recipes/shader-graph-uv-scroll-texture#2",
+      "entryId": "task_recipes/shader-graph-uv-scroll-texture",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 208896,
+      "dimension": 384,
+      "bodyHash": "1a5cedfc1ff02a85"
+    },
+    {
+      "id": "task_recipes/shader-graph-uv-scroll-texture#3",
+      "entryId": "task_recipes/shader-graph-uv-scroll-texture",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 210432,
+      "dimension": 384,
+      "bodyHash": "8a891aae0980bd13"
+    },
+    {
+      "id": "task_recipes/shader-graph-uv-scroll-texture#4",
+      "entryId": "task_recipes/shader-graph-uv-scroll-texture",
+      "chunkIndex": 4,
+      "heading": "",
+      "offset": 211968,
+      "dimension": 384,
+      "bodyHash": "8d58b1be0528f6bc"
+    },
+    {
+      "id": "task_recipes/shader-graph-uv-scroll-texture#5",
+      "entryId": "task_recipes/shader-graph-uv-scroll-texture",
+      "chunkIndex": 5,
+      "heading": "",
+      "offset": 213504,
+      "dimension": 384,
+      "bodyHash": "f86d9c3c7ba50999"
+    },
+    {
+      "id": "task_recipes/shader-graph-vignette-mask#0",
+      "entryId": "task_recipes/shader-graph-vignette-mask",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 215040,
+      "dimension": 384,
+      "bodyHash": "adc1a8124bddf18c"
+    },
+    {
+      "id": "task_recipes/shader-graph-vignette-mask#1",
+      "entryId": "task_recipes/shader-graph-vignette-mask",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 216576,
+      "dimension": 384,
+      "bodyHash": "2ea8cb5fe2381cb6"
+    },
+    {
+      "id": "task_recipes/shader-graph-vignette-mask#2",
+      "entryId": "task_recipes/shader-graph-vignette-mask",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 218112,
+      "dimension": 384,
+      "bodyHash": "a9b1b25188c92769"
+    },
+    {
+      "id": "task_recipes/shader-graph-vignette-mask#3",
+      "entryId": "task_recipes/shader-graph-vignette-mask",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 219648,
+      "dimension": 384,
+      "bodyHash": "a8494c1714e3caf1"
+    },
+    {
+      "id": "task_recipes/shader-graph-vignette-mask#4",
+      "entryId": "task_recipes/shader-graph-vignette-mask",
+      "chunkIndex": 4,
+      "heading": "",
+      "offset": 221184,
+      "dimension": 384,
+      "bodyHash": "11a42044b721499a"
+    },
+    {
+      "id": "task_recipes/shader-graph-workflow#0",
+      "entryId": "task_recipes/shader-graph-workflow",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 222720,
+      "dimension": 384,
+      "bodyHash": "d81953f8b148c6ec"
+    },
+    {
+      "id": "task_recipes/shader-graph-workflow#1",
+      "entryId": "task_recipes/shader-graph-workflow",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 224256,
+      "dimension": 384,
+      "bodyHash": "79859dfcf6501131"
+    },
+    {
+      "id": "task_recipes/shader-graph-workflow#2",
+      "entryId": "task_recipes/shader-graph-workflow",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 225792,
+      "dimension": 384,
+      "bodyHash": "de3fcc90af258b0d"
+    },
+    {
+      "id": "task_recipes/shader-graph-workflow#3",
+      "entryId": "task_recipes/shader-graph-workflow",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 227328,
+      "dimension": 384,
+      "bodyHash": "08eeeaf06bcaa941"
+    },
+    {
+      "id": "task_recipes/shader-graph-workflow#4",
+      "entryId": "task_recipes/shader-graph-workflow",
+      "chunkIndex": 4,
+      "heading": "",
+      "offset": 228864,
+      "dimension": 384,
+      "bodyHash": "c3d585c2d981126c"
+    },
+    {
+      "id": "task_recipes/shader-graph-workflow#5",
+      "entryId": "task_recipes/shader-graph-workflow",
+      "chunkIndex": 5,
+      "heading": "",
+      "offset": 230400,
+      "dimension": 384,
+      "bodyHash": "0dc550786196098f"
+    },
+    {
+      "id": "task_recipes/shader-graph-workflow#6",
+      "entryId": "task_recipes/shader-graph-workflow",
+      "chunkIndex": 6,
+      "heading": "",
+      "offset": 231936,
+      "dimension": 384,
+      "bodyHash": "78d15a89d8cc2f15"
+    },
+    {
+      "id": "task_recipes/shader-graph-workflow#7",
+      "entryId": "task_recipes/shader-graph-workflow",
+      "chunkIndex": 7,
+      "heading": "",
+      "offset": 233472,
+      "dimension": 384,
+      "bodyHash": "ddd8bcb4b773b376"
+    },
+    {
+      "id": "task_recipes/shadow-map-setup#0",
+      "entryId": "task_recipes/shadow-map-setup",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 235008,
+      "dimension": 384,
+      "bodyHash": "debcd82cfd56e0b4"
+    },
+    {
+      "id": "task_recipes/shadow-map-setup#1",
+      "entryId": "task_recipes/shadow-map-setup",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 236544,
+      "dimension": 384,
+      "bodyHash": "8aa60591cd46857c"
+    },
+    {
+      "id": "task_recipes/shadow-map-setup#2",
+      "entryId": "task_recipes/shadow-map-setup",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 238080,
+      "dimension": 384,
+      "bodyHash": "9e8c063ad1c0f962"
+    },
+    {
+      "id": "task_recipes/shadow-map-setup#3",
+      "entryId": "task_recipes/shadow-map-setup",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 239616,
+      "dimension": 384,
+      "bodyHash": "77e0ccd75f1b6b3c"
+    },
+    {
+      "id": "task_recipes/shadow-map-setup#4",
+      "entryId": "task_recipes/shadow-map-setup",
+      "chunkIndex": 4,
+      "heading": "",
+      "offset": 241152,
+      "dimension": 384,
+      "bodyHash": "e59710d2a23c450e"
+    },
+    {
+      "id": "task_recipes/shadow-map-setup#5",
+      "entryId": "task_recipes/shadow-map-setup",
+      "chunkIndex": 5,
+      "heading": "",
+      "offset": 242688,
+      "dimension": 384,
+      "bodyHash": "43babc9712e32c93"
+    },
+    {
+      "id": "task_recipes/shadow-map-setup#6",
+      "entryId": "task_recipes/shadow-map-setup",
+      "chunkIndex": 6,
+      "heading": "",
+      "offset": 244224,
+      "dimension": 384,
+      "bodyHash": "c538fb4bb82352a9"
+    },
+    {
+      "id": "task_recipes/shadow-map-setup#7",
+      "entryId": "task_recipes/shadow-map-setup",
+      "chunkIndex": 7,
+      "heading": "",
+      "offset": 245760,
+      "dimension": 384,
+      "bodyHash": "91359150a3404910"
+    },
+    {
+      "id": "task_recipes/shadow-map-setup#8",
+      "entryId": "task_recipes/shadow-map-setup",
+      "chunkIndex": 8,
+      "heading": "",
+      "offset": 247296,
+      "dimension": 384,
+      "bodyHash": "b1e4dff8af72247b"
+    },
+    {
+      "id": "task_recipes/studio-operation-playbook#0",
+      "entryId": "task_recipes/studio-operation-playbook",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 248832,
+      "dimension": 384,
+      "bodyHash": "d5efa2b11d460044"
+    },
+    {
+      "id": "task_recipes/studio-operation-playbook#1",
+      "entryId": "task_recipes/studio-operation-playbook",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 250368,
+      "dimension": 384,
+      "bodyHash": "555b85c00c8c1bc7"
+    },
+    {
+      "id": "task_recipes/studio-operation-playbook#2",
+      "entryId": "task_recipes/studio-operation-playbook",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 251904,
+      "dimension": 384,
+      "bodyHash": "e23fb0dd0219aa10"
+    },
+    {
+      "id": "task_recipes/studio-operation-playbook#3",
+      "entryId": "task_recipes/studio-operation-playbook",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 253440,
+      "dimension": 384,
+      "bodyHash": "45624603c29c36e8"
+    },
+    {
+      "id": "task_recipes/timeline-sequence-authoring#0",
+      "entryId": "task_recipes/timeline-sequence-authoring",
+      "chunkIndex": 0,
+      "heading": "Step 3: Create the Timeline Sequence",
+      "offset": 254976,
+      "dimension": 384,
+      "bodyHash": "1fbdfc12588f70cb"
+    },
+    {
+      "id": "task_recipes/timeline-sequence-authoring#1",
+      "entryId": "task_recipes/timeline-sequence-authoring",
+      "chunkIndex": 1,
+      "heading": "Step 5: Bind to Animation Player",
+      "offset": 256512,
+      "dimension": 384,
+      "bodyHash": "14d8c6fcd90653d3"
+    },
+    {
+      "id": "task_recipes/timeline-sequence-authoring#2",
+      "entryId": "task_recipes/timeline-sequence-authoring",
+      "chunkIndex": 2,
+      "heading": "Step 5: Bind to Animation Player",
+      "offset": 258048,
+      "dimension": 384,
+      "bodyHash": "d84762012b6917c3"
+    },
+    {
+      "id": "task_recipes/timeline-sequence-authoring#3",
+      "entryId": "task_recipes/timeline-sequence-authoring",
+      "chunkIndex": 3,
+      "heading": "Step 5: Bind to Animation Player",
+      "offset": 259584,
+      "dimension": 384,
+      "bodyHash": "5cb2497d61bffc10"
+    },
+    {
+      "id": "task_recipes/transparent-car-shell#0",
+      "entryId": "task_recipes/transparent-car-shell",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 261120,
+      "dimension": 384,
+      "bodyHash": "c83f490c8cb5f101"
+    },
+    {
+      "id": "task_recipes/transparent-car-shell#1",
+      "entryId": "task_recipes/transparent-car-shell",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 262656,
+      "dimension": 384,
+      "bodyHash": "883ec6cdbc7ec3e4"
+    },
+    {
+      "id": "task_recipes/tweak-builtin-material-preprocessor#0",
+      "entryId": "task_recipes/tweak-builtin-material-preprocessor",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 264192,
+      "dimension": 384,
+      "bodyHash": "349d22e8b4cc8b12"
+    },
+    {
+      "id": "task_recipes/tweak-builtin-material-preprocessor#1",
+      "entryId": "task_recipes/tweak-builtin-material-preprocessor",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 265728,
+      "dimension": 384,
+      "bodyHash": "dc31452dfa9af841"
+    },
+    {
+      "id": "task_recipes/tweak-builtin-material-preprocessor#2",
+      "entryId": "task_recipes/tweak-builtin-material-preprocessor",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 267264,
+      "dimension": 384,
+      "bodyHash": "2277c1298df10ed2"
+    },
+    {
+      "id": "task_recipes/tweak-builtin-material-preprocessor#3",
+      "entryId": "task_recipes/tweak-builtin-material-preprocessor",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 268800,
+      "dimension": 384,
+      "bodyHash": "9b6ff21c50dfb597"
+    },
+    {
+      "id": "task_recipes/ui-control-patterns#0",
+      "entryId": "task_recipes/ui-control-patterns",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 270336,
+      "dimension": 384,
+      "bodyHash": "d09e0c3bb1e7f425"
+    },
+    {
+      "id": "task_recipes/ui-control-patterns#1",
+      "entryId": "task_recipes/ui-control-patterns",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 271872,
+      "dimension": 384,
+      "bodyHash": "34493ccf7668f8a4"
+    },
+    {
+      "id": "task_recipes/ui-control-patterns#2",
+      "entryId": "task_recipes/ui-control-patterns",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 273408,
+      "dimension": 384,
+      "bodyHash": "5e251c286f6ec4e5"
+    },
+    {
+      "id": "task_recipes/vehicle-door-light-workflows#0",
+      "entryId": "task_recipes/vehicle-door-light-workflows",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 274944,
+      "dimension": 384,
+      "bodyHash": "5db1c18bebc705eb"
+    },
+    {
+      "id": "task_recipes/vehicle-door-light-workflows#1",
+      "entryId": "task_recipes/vehicle-door-light-workflows",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 276480,
+      "dimension": 384,
+      "bodyHash": "34b8a46e419dd4d5"
+    },
+    {
+      "id": "task_recipes/vehicle-reflection-effect#0",
+      "entryId": "task_recipes/vehicle-reflection-effect",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 278016,
+      "dimension": 384,
+      "bodyHash": "ded7fbf1563ec532"
+    },
+    {
+      "id": "task_recipes/vehicle-reflection-effect#1",
+      "entryId": "task_recipes/vehicle-reflection-effect",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 279552,
+      "dimension": 384,
+      "bodyHash": "b99338e8c4db58fb"
+    },
+    {
+      "id": "domain_concepts/asset-3d-import-reference#0",
+      "entryId": "domain_concepts/asset-3d-import-reference",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 281088,
+      "dimension": 384,
+      "bodyHash": "0b08d8b8132449bd"
+    },
+    {
+      "id": "domain_concepts/asset-3d-import-reference#1",
+      "entryId": "domain_concepts/asset-3d-import-reference",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 282624,
+      "dimension": 384,
+      "bodyHash": "47e0f54b5eec14a3"
+    },
+    {
+      "id": "domain_concepts/asset-3d-import-reference#2",
+      "entryId": "domain_concepts/asset-3d-import-reference",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 284160,
+      "dimension": 384,
+      "bodyHash": "c18e81e1ef0f4019"
+    },
+    {
+      "id": "domain_concepts/asset-3d-import-reference#3",
+      "entryId": "domain_concepts/asset-3d-import-reference",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 285696,
+      "dimension": 384,
+      "bodyHash": "8fca739cedbc4ef7"
+    },
+    {
+      "id": "domain_concepts/asset-3d-import-reference#4",
+      "entryId": "domain_concepts/asset-3d-import-reference",
+      "chunkIndex": 4,
+      "heading": "",
+      "offset": 287232,
+      "dimension": 384,
+      "bodyHash": "cc24f468df5f4b0d"
+    },
+    {
+      "id": "domain_concepts/asset-3d-import-reference#5",
+      "entryId": "domain_concepts/asset-3d-import-reference",
+      "chunkIndex": 5,
+      "heading": "",
+      "offset": 288768,
+      "dimension": 384,
+      "bodyHash": "edaddd2c29305bc7"
+    },
+    {
+      "id": "domain_concepts/asset-3d-import-reference#6",
+      "entryId": "domain_concepts/asset-3d-import-reference",
+      "chunkIndex": 6,
+      "heading": "",
+      "offset": 290304,
+      "dimension": 384,
+      "bodyHash": "bd0e36eeb8bd7693"
+    },
+    {
+      "id": "domain_concepts/asset-3d-import-reference#7",
+      "entryId": "domain_concepts/asset-3d-import-reference",
+      "chunkIndex": 7,
+      "heading": "",
+      "offset": 291840,
+      "dimension": 384,
+      "bodyHash": "efe839da36ddc6a0"
+    },
+    {
+      "id": "domain_concepts/asset-3d-import-reference#8",
+      "entryId": "domain_concepts/asset-3d-import-reference",
+      "chunkIndex": 8,
+      "heading": "",
+      "offset": 293376,
+      "dimension": 384,
+      "bodyHash": "a22c8bc79bb76ecf"
+    },
+    {
+      "id": "domain_concepts/binding-expressions#0",
+      "entryId": "domain_concepts/binding-expressions",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 294912,
+      "dimension": 384,
+      "bodyHash": "41f1207ee3ea47c6"
+    },
+    {
+      "id": "domain_concepts/binding-expressions#1",
+      "entryId": "domain_concepts/binding-expressions",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 296448,
+      "dimension": 384,
+      "bodyHash": "24de933a642c8a9d"
+    },
+    {
+      "id": "domain_concepts/blender-material-mapping#0",
+      "entryId": "domain_concepts/blender-material-mapping",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 297984,
+      "dimension": 384,
+      "bodyHash": "81dd131aa038d7ae"
+    },
+    {
+      "id": "domain_concepts/blender-material-mapping#1",
+      "entryId": "domain_concepts/blender-material-mapping",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 299520,
+      "dimension": 384,
+      "bodyHash": "8c63877c6c3a65d4"
+    },
+    {
+      "id": "domain_concepts/blender-material-mapping#2",
+      "entryId": "domain_concepts/blender-material-mapping",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 301056,
+      "dimension": 384,
+      "bodyHash": "97ad74c72a3f7d9c"
+    },
+    {
+      "id": "domain_concepts/blender-shader-defines#0",
+      "entryId": "domain_concepts/blender-shader-defines",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 302592,
+      "dimension": 384,
+      "bodyHash": "a493eadd1f597493"
+    },
+    {
+      "id": "domain_concepts/blender-shader-defines#1",
+      "entryId": "domain_concepts/blender-shader-defines",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 304128,
+      "dimension": 384,
+      "bodyHash": "9de85908f6f2276f"
+    },
+    {
+      "id": "domain_concepts/blender-shader-defines#2",
+      "entryId": "domain_concepts/blender-shader-defines",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 305664,
+      "dimension": 384,
+      "bodyHash": "de6d105bd10964b2"
+    },
+    {
+      "id": "domain_concepts/camera-light-setup#0",
+      "entryId": "domain_concepts/camera-light-setup",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 307200,
+      "dimension": 384,
+      "bodyHash": "f11052e295d49959"
+    },
+    {
+      "id": "domain_concepts/camera-light-setup#1",
+      "entryId": "domain_concepts/camera-light-setup",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 308736,
+      "dimension": 384,
+      "bodyHash": "960a12a6272c99fe"
+    },
+    {
+      "id": "domain_concepts/camera-light-setup#2",
+      "entryId": "domain_concepts/camera-light-setup",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 310272,
+      "dimension": 384,
+      "bodyHash": "70e727d6be1d0f32"
+    },
+    {
+      "id": "domain_concepts/camera-light-setup#3",
+      "entryId": "domain_concepts/camera-light-setup",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 311808,
+      "dimension": 384,
+      "bodyHash": "8744539e46ab68a1"
+    },
+    {
+      "id": "domain_concepts/car-template-function-contracts#0",
+      "entryId": "domain_concepts/car-template-function-contracts",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 313344,
+      "dimension": 384,
+      "bodyHash": "1db4c4e3b6b4f964"
+    },
+    {
+      "id": "domain_concepts/car-template-function-contracts#1",
+      "entryId": "domain_concepts/car-template-function-contracts",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 314880,
+      "dimension": 384,
+      "bodyHash": "eef79029dff1b643"
+    },
+    {
+      "id": "domain_concepts/datasource-runtime-evidence#0",
+      "entryId": "domain_concepts/datasource-runtime-evidence",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 316416,
+      "dimension": 384,
+      "bodyHash": "ad9383a46e2fa143"
+    },
+    {
+      "id": "domain_concepts/effect-2d-composition#0",
+      "entryId": "domain_concepts/effect-2d-composition",
+      "chunkIndex": 0,
+      "heading": "Outline Effect",
+      "offset": 317952,
+      "dimension": 384,
+      "bodyHash": "32fd778686b2602e"
+    },
+    {
+      "id": "domain_concepts/effect-2d-composition#1",
+      "entryId": "domain_concepts/effect-2d-composition",
+      "chunkIndex": 1,
+      "heading": "Mask Effect",
+      "offset": 319488,
+      "dimension": 384,
+      "bodyHash": "aa5e1c4460c6cf27"
+    },
+    {
+      "id": "domain_concepts/effect-2d-composition#2",
+      "entryId": "domain_concepts/effect-2d-composition",
+      "chunkIndex": 2,
+      "heading": "Mask Effect",
+      "offset": 321024,
+      "dimension": 384,
+      "bodyHash": "45393b98e6793327"
+    },
+    {
+      "id": "domain_concepts/effect-2d-composition#3",
+      "entryId": "domain_concepts/effect-2d-composition",
+      "chunkIndex": 3,
+      "heading": "Mask Effect",
+      "offset": 322560,
+      "dimension": 384,
+      "bodyHash": "068e1585aff3fdc3"
+    },
+    {
+      "id": "domain_concepts/glsl-code-node-rules#0",
+      "entryId": "domain_concepts/glsl-code-node-rules",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 324096,
+      "dimension": 384,
+      "bodyHash": "dd439e229c74a690"
+    },
+    {
+      "id": "domain_concepts/glsl-code-node-rules#1",
+      "entryId": "domain_concepts/glsl-code-node-rules",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 325632,
+      "dimension": 384,
+      "bodyHash": "93da54c43c7d07de"
+    },
+    {
+      "id": "domain_concepts/glsl-code-node-rules#2",
+      "entryId": "domain_concepts/glsl-code-node-rules",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 327168,
+      "dimension": 384,
+      "bodyHash": "aa4bd2a5f7053f10"
+    },
+    {
+      "id": "domain_concepts/glsl-code-node-rules#3",
+      "entryId": "domain_concepts/glsl-code-node-rules",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 328704,
+      "dimension": 384,
+      "bodyHash": "379a5b266cc1ad38"
+    },
+    {
+      "id": "domain_concepts/glsl-code-node-rules#4",
+      "entryId": "domain_concepts/glsl-code-node-rules",
+      "chunkIndex": 4,
+      "heading": "",
+      "offset": 330240,
+      "dimension": 384,
+      "bodyHash": "08d5af8ea061b443"
+    },
+    {
+      "id": "domain_concepts/glsl-code-node-rules#5",
+      "entryId": "domain_concepts/glsl-code-node-rules",
+      "chunkIndex": 5,
+      "heading": "",
+      "offset": 331776,
+      "dimension": 384,
+      "bodyHash": "c44dafd3ba69da1e"
+    },
+    {
+      "id": "domain_concepts/glsl-code-node-rules#6",
+      "entryId": "domain_concepts/glsl-code-node-rules",
+      "chunkIndex": 6,
+      "heading": "",
+      "offset": 333312,
+      "dimension": 384,
+      "bodyHash": "671db47c5eeda08e"
+    },
+    {
+      "id": "domain_concepts/glsl-code-node-rules#7",
+      "entryId": "domain_concepts/glsl-code-node-rules",
+      "chunkIndex": 7,
+      "heading": "",
+      "offset": 334848,
+      "dimension": 384,
+      "bodyHash": "13dbc092e8e574c7"
+    },
+    {
+      "id": "domain_concepts/glsl-code-node-rules#8",
+      "entryId": "domain_concepts/glsl-code-node-rules",
+      "chunkIndex": 8,
+      "heading": "",
+      "offset": 336384,
+      "dimension": 384,
+      "bodyHash": "ba8d01219b59e18c"
+    },
+    {
+      "id": "domain_concepts/glsl-code-node-rules#9",
+      "entryId": "domain_concepts/glsl-code-node-rules",
+      "chunkIndex": 9,
+      "heading": "",
+      "offset": 337920,
+      "dimension": 384,
+      "bodyHash": "0f1cdef18e5a21a0"
+    },
+    {
+      "id": "domain_concepts/glsl-code-node-rules#10",
+      "entryId": "domain_concepts/glsl-code-node-rules",
+      "chunkIndex": 10,
+      "heading": "",
+      "offset": 339456,
+      "dimension": 384,
+      "bodyHash": "dc5d666a501d45f9"
+    },
+    {
+      "id": "domain_concepts/glsl-code-node-rules#11",
+      "entryId": "domain_concepts/glsl-code-node-rules",
+      "chunkIndex": 11,
+      "heading": "",
+      "offset": 340992,
+      "dimension": 384,
+      "bodyHash": "f0ee76a849a74fbd"
+    },
+    {
+      "id": "domain_concepts/layout-strategies#0",
+      "entryId": "domain_concepts/layout-strategies",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 342528,
+      "dimension": 384,
+      "bodyHash": "8d6a8279d3358f68"
+    },
+    {
+      "id": "domain_concepts/layout-strategies#1",
+      "entryId": "domain_concepts/layout-strategies",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 344064,
+      "dimension": 384,
+      "bodyHash": "7513bd0d8e385f4a"
+    },
+    {
+      "id": "domain_concepts/layout-strategies#2",
+      "entryId": "domain_concepts/layout-strategies",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 345600,
+      "dimension": 384,
+      "bodyHash": "b5a52b28224aee99"
+    },
+    {
+      "id": "domain_concepts/layout-strategies#3",
+      "entryId": "domain_concepts/layout-strategies",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 347136,
+      "dimension": 384,
+      "bodyHash": "a33e86d30975806a"
+    },
+    {
+      "id": "domain_concepts/layout-strategies#4",
+      "entryId": "domain_concepts/layout-strategies",
+      "chunkIndex": 4,
+      "heading": "",
+      "offset": 348672,
+      "dimension": 384,
+      "bodyHash": "db4f978eeaf789ec"
+    },
+    {
+      "id": "domain_concepts/node-component-catalog#0",
+      "entryId": "domain_concepts/node-component-catalog",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 350208,
+      "dimension": 384,
+      "bodyHash": "41a6ed572132d326"
+    },
+    {
+      "id": "domain_concepts/node-component-catalog#1",
+      "entryId": "domain_concepts/node-component-catalog",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 351744,
+      "dimension": 384,
+      "bodyHash": "52950f7baa48fa3a"
+    },
+    {
+      "id": "domain_concepts/node-component-catalog#2",
+      "entryId": "domain_concepts/node-component-catalog",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 353280,
+      "dimension": 384,
+      "bodyHash": "6a84d0fd2c473a7d"
+    },
+    {
+      "id": "domain_concepts/node-component-catalog#3",
+      "entryId": "domain_concepts/node-component-catalog",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 354816,
+      "dimension": 384,
+      "bodyHash": "552121f37e3bc873"
+    },
+    {
+      "id": "domain_concepts/node-component-catalog#4",
+      "entryId": "domain_concepts/node-component-catalog",
+      "chunkIndex": 4,
+      "heading": "",
+      "offset": 356352,
+      "dimension": 384,
+      "bodyHash": "d3a721b8ad2ba291"
+    },
+    {
+      "id": "domain_concepts/node-component-catalog#5",
+      "entryId": "domain_concepts/node-component-catalog",
+      "chunkIndex": 5,
+      "heading": "",
+      "offset": 357888,
+      "dimension": 384,
+      "bodyHash": "258c5adbdeb10027"
+    },
+    {
+      "id": "domain_concepts/node-component-catalog#6",
+      "entryId": "domain_concepts/node-component-catalog",
+      "chunkIndex": 6,
+      "heading": "",
+      "offset": 359424,
+      "dimension": 384,
+      "bodyHash": "2590643a2ff42a4c"
+    },
+    {
+      "id": "domain_concepts/node-types#0",
+      "entryId": "domain_concepts/node-types",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 360960,
+      "dimension": 384,
+      "bodyHash": "242f655fde63395f"
+    },
+    {
+      "id": "domain_concepts/node-types#1",
+      "entryId": "domain_concepts/node-types",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 362496,
+      "dimension": 384,
+      "bodyHash": "c73b510a0c072e70"
+    },
+    {
+      "id": "domain_concepts/node-types#2",
+      "entryId": "domain_concepts/node-types",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 364032,
+      "dimension": 384,
+      "bodyHash": "329cf22ec0751f64"
+    },
+    {
+      "id": "domain_concepts/part-semantics#0",
+      "entryId": "domain_concepts/part-semantics",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 365568,
+      "dimension": 384,
+      "bodyHash": "ba0fb97cc69a93a9"
+    },
+    {
+      "id": "domain_concepts/part-semantics#1",
+      "entryId": "domain_concepts/part-semantics",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 367104,
+      "dimension": 384,
+      "bodyHash": "861456717223ecb4"
+    },
+    {
+      "id": "domain_concepts/preprocessor-definitions-reference#0",
+      "entryId": "domain_concepts/preprocessor-definitions-reference",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 368640,
+      "dimension": 384,
+      "bodyHash": "c2ade4463de3555a"
+    },
+    {
+      "id": "domain_concepts/preprocessor-definitions-reference#1",
+      "entryId": "domain_concepts/preprocessor-definitions-reference",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 370176,
+      "dimension": 384,
+      "bodyHash": "65b0d0b8af152d40"
+    },
+    {
+      "id": "domain_concepts/preprocessor-definitions-reference#2",
+      "entryId": "domain_concepts/preprocessor-definitions-reference",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 371712,
+      "dimension": 384,
+      "bodyHash": "93c06509f80ecad6"
+    },
+    {
+      "id": "domain_concepts/preprocessor-definitions-reference#3",
+      "entryId": "domain_concepts/preprocessor-definitions-reference",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 373248,
+      "dimension": 384,
+      "bodyHash": "3e720783e8c8ad43"
+    },
+    {
+      "id": "domain_concepts/preprocessor-definitions-reference#4",
+      "entryId": "domain_concepts/preprocessor-definitions-reference",
+      "chunkIndex": 4,
+      "heading": "",
+      "offset": 374784,
+      "dimension": 384,
+      "bodyHash": "46f165c7dd3e4c6a"
+    },
+    {
+      "id": "domain_concepts/preprocessor-definitions-reference#5",
+      "entryId": "domain_concepts/preprocessor-definitions-reference",
+      "chunkIndex": 5,
+      "heading": "",
+      "offset": 376320,
+      "dimension": 384,
+      "bodyHash": "05515211ab974c30"
+    },
+    {
+      "id": "domain_concepts/preprocessor-definitions-reference#6",
+      "entryId": "domain_concepts/preprocessor-definitions-reference",
+      "chunkIndex": 6,
+      "heading": "",
+      "offset": 377856,
+      "dimension": 384,
+      "bodyHash": "26e966ac825caacf"
+    },
+    {
+      "id": "domain_concepts/preprocessor-definitions-reference#7",
+      "entryId": "domain_concepts/preprocessor-definitions-reference",
+      "chunkIndex": 7,
+      "heading": "",
+      "offset": 379392,
+      "dimension": 384,
+      "bodyHash": "061f639f7f784c61"
+    },
+    {
+      "id": "domain_concepts/preprocessor-definitions-reference#8",
+      "entryId": "domain_concepts/preprocessor-definitions-reference",
+      "chunkIndex": 8,
+      "heading": "",
+      "offset": 380928,
+      "dimension": 384,
+      "bodyHash": "ad06bafdb82019a7"
+    },
+    {
+      "id": "domain_concepts/preprocessor-definitions-reference#9",
+      "entryId": "domain_concepts/preprocessor-definitions-reference",
+      "chunkIndex": 9,
+      "heading": "",
+      "offset": 382464,
+      "dimension": 384,
+      "bodyHash": "90932199e59e8997"
+    },
+    {
+      "id": "domain_concepts/preprocessor-definitions-reference#10",
+      "entryId": "domain_concepts/preprocessor-definitions-reference",
+      "chunkIndex": 10,
+      "heading": "",
+      "offset": 384000,
+      "dimension": 384,
+      "bodyHash": "a2f57e56a61209a6"
+    },
+    {
+      "id": "domain_concepts/property-discovery#0",
+      "entryId": "domain_concepts/property-discovery",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 385536,
+      "dimension": 384,
+      "bodyHash": "c3229c2c1f08f022"
+    },
+    {
+      "id": "domain_concepts/property-discovery#1",
+      "entryId": "domain_concepts/property-discovery",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 387072,
+      "dimension": 384,
+      "bodyHash": "b37ce742b28a6acb"
+    },
+    {
+      "id": "domain_concepts/property-discovery#2",
+      "entryId": "domain_concepts/property-discovery",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 388608,
+      "dimension": 384,
+      "bodyHash": "178a7c8b2aaf46d9"
+    },
+    {
+      "id": "domain_concepts/property-discovery#3",
+      "entryId": "domain_concepts/property-discovery",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 390144,
+      "dimension": 384,
+      "bodyHash": "0cdb3d05b0af2e2f"
+    },
+    {
+      "id": "domain_concepts/property-reference#0",
+      "entryId": "domain_concepts/property-reference",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 391680,
+      "dimension": 384,
+      "bodyHash": "4f34fb6a053d18d7"
+    },
+    {
+      "id": "domain_concepts/property-reference#1",
+      "entryId": "domain_concepts/property-reference",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 393216,
+      "dimension": 384,
+      "bodyHash": "9b2366ab26f0f385"
+    },
+    {
+      "id": "domain_concepts/property-reference#2",
+      "entryId": "domain_concepts/property-reference",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 394752,
+      "dimension": 384,
+      "bodyHash": "5c185fa38e0778c7"
+    },
+    {
+      "id": "domain_concepts/property-reference#3",
+      "entryId": "domain_concepts/property-reference",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 396288,
+      "dimension": 384,
+      "bodyHash": "a54c72d0e96539f3"
+    },
+    {
+      "id": "domain_concepts/render-pass-reference#0",
+      "entryId": "domain_concepts/render-pass-reference",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 397824,
+      "dimension": 384,
+      "bodyHash": "db27b28d1642cbcb"
+    },
+    {
+      "id": "domain_concepts/render-pass-reference#1",
+      "entryId": "domain_concepts/render-pass-reference",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 399360,
+      "dimension": 384,
+      "bodyHash": "8e6c3a1eda1f148d"
+    },
+    {
+      "id": "domain_concepts/render-pass-reference#2",
+      "entryId": "domain_concepts/render-pass-reference",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 400896,
+      "dimension": 384,
+      "bodyHash": "e4a3509545dd1998"
+    },
+    {
+      "id": "domain_concepts/render-pass-reference#3",
+      "entryId": "domain_concepts/render-pass-reference",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 402432,
+      "dimension": 384,
+      "bodyHash": "e47ac4d5b4da8c46"
+    },
+    {
+      "id": "domain_concepts/render-pass-reference#4",
+      "entryId": "domain_concepts/render-pass-reference",
+      "chunkIndex": 4,
+      "heading": "",
+      "offset": 403968,
+      "dimension": 384,
+      "bodyHash": "42e3a4e1d0211272"
+    },
+    {
+      "id": "domain_concepts/render-pass-reference#5",
+      "entryId": "domain_concepts/render-pass-reference",
+      "chunkIndex": 5,
+      "heading": "",
+      "offset": 405504,
+      "dimension": 384,
+      "bodyHash": "b9cf17ace005f844"
+    },
+    {
+      "id": "domain_concepts/render-pass-reference#6",
+      "entryId": "domain_concepts/render-pass-reference",
+      "chunkIndex": 6,
+      "heading": "",
+      "offset": 407040,
+      "dimension": 384,
+      "bodyHash": "2cd92e631076867e"
+    },
+    {
+      "id": "domain_concepts/render-pass-reference#7",
+      "entryId": "domain_concepts/render-pass-reference",
+      "chunkIndex": 7,
+      "heading": "",
+      "offset": 408576,
+      "dimension": 384,
+      "bodyHash": "9e6c6b6b1cf5004f"
+    },
+    {
+      "id": "domain_concepts/render-pass-reference#8",
+      "entryId": "domain_concepts/render-pass-reference",
+      "chunkIndex": 8,
+      "heading": "",
+      "offset": 410112,
+      "dimension": 384,
+      "bodyHash": "e3511074ebc7f239"
+    },
+    {
+      "id": "domain_concepts/render-pass-reference#9",
+      "entryId": "domain_concepts/render-pass-reference",
+      "chunkIndex": 9,
+      "heading": "",
+      "offset": 411648,
+      "dimension": 384,
+      "bodyHash": "bcac660c58d61f07"
+    },
+    {
+      "id": "domain_concepts/render-pass-reference#10",
+      "entryId": "domain_concepts/render-pass-reference",
+      "chunkIndex": 10,
+      "heading": "",
+      "offset": 413184,
+      "dimension": 384,
+      "bodyHash": "6a5a454beddf787b"
+    },
+    {
+      "id": "domain_concepts/render-pass-reference#11",
+      "entryId": "domain_concepts/render-pass-reference",
+      "chunkIndex": 11,
+      "heading": "",
+      "offset": 414720,
+      "dimension": 384,
+      "bodyHash": "04432564fbf6df8a"
+    },
+    {
+      "id": "domain_concepts/render-pass-reference#12",
+      "entryId": "domain_concepts/render-pass-reference",
+      "chunkIndex": 12,
+      "heading": "",
+      "offset": 416256,
+      "dimension": 384,
+      "bodyHash": "dbb45283b543a396"
+    },
+    {
+      "id": "domain_concepts/render-pass-reference#13",
+      "entryId": "domain_concepts/render-pass-reference",
+      "chunkIndex": 13,
+      "heading": "",
+      "offset": 417792,
+      "dimension": 384,
+      "bodyHash": "eb09f2bf7cf562f1"
+    },
+    {
+      "id": "domain_concepts/render-pass-reference#14",
+      "entryId": "domain_concepts/render-pass-reference",
+      "chunkIndex": 14,
+      "heading": "",
+      "offset": 419328,
+      "dimension": 384,
+      "bodyHash": "945b5941167291c6"
+    },
+    {
+      "id": "domain_concepts/render-pass-reference#15",
+      "entryId": "domain_concepts/render-pass-reference",
+      "chunkIndex": 15,
+      "heading": "",
+      "offset": 420864,
+      "dimension": 384,
+      "bodyHash": "6036d3949cfca0ff"
+    },
+    {
+      "id": "domain_concepts/renderpass-objectsource-tag-routing#0",
+      "entryId": "domain_concepts/renderpass-objectsource-tag-routing",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 422400,
+      "dimension": 384,
+      "bodyHash": "f8e2b7829e79b787"
+    },
+    {
+      "id": "domain_concepts/renderpass-objectsource-tag-routing#1",
+      "entryId": "domain_concepts/renderpass-objectsource-tag-routing",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 423936,
+      "dimension": 384,
+      "bodyHash": "66b5c777f84c534d"
+    },
+    {
+      "id": "domain_concepts/shader-graph-authoring-limits#0",
+      "entryId": "domain_concepts/shader-graph-authoring-limits",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 425472,
+      "dimension": 384,
+      "bodyHash": "c73f3e78e7d4e4ab"
+    },
+    {
+      "id": "domain_concepts/shader-graph-authoring-limits#1",
+      "entryId": "domain_concepts/shader-graph-authoring-limits",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 427008,
+      "dimension": 384,
+      "bodyHash": "b30f5e2abf91b960"
+    },
+    {
+      "id": "domain_concepts/shader-graph-authoring-limits#2",
+      "entryId": "domain_concepts/shader-graph-authoring-limits",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 428544,
+      "dimension": 384,
+      "bodyHash": "279f5457cd1bc0b2"
+    },
+    {
+      "id": "domain_concepts/shader-graph-authoring-limits#3",
+      "entryId": "domain_concepts/shader-graph-authoring-limits",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 430080,
+      "dimension": 384,
+      "bodyHash": "e0b851ce0a50caf3"
+    },
+    {
+      "id": "domain_concepts/shader-graph-authoring-limits#4",
+      "entryId": "domain_concepts/shader-graph-authoring-limits",
+      "chunkIndex": 4,
+      "heading": "",
+      "offset": 431616,
+      "dimension": 384,
+      "bodyHash": "27e0752de4a3cb8e"
+    },
+    {
+      "id": "domain_concepts/shader-graph-model-schema#0",
+      "entryId": "domain_concepts/shader-graph-model-schema",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 433152,
+      "dimension": 384,
+      "bodyHash": "350f76c50b2c7f1e"
+    },
+    {
+      "id": "domain_concepts/shader-graph-model-schema#1",
+      "entryId": "domain_concepts/shader-graph-model-schema",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 434688,
+      "dimension": 384,
+      "bodyHash": "267ba786e09142bb"
+    },
+    {
+      "id": "domain_concepts/shader-graph-model-schema#2",
+      "entryId": "domain_concepts/shader-graph-model-schema",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 436224,
+      "dimension": 384,
+      "bodyHash": "53663af30c28db9e"
+    },
+    {
+      "id": "domain_concepts/shader-graph-node-types#0",
+      "entryId": "domain_concepts/shader-graph-node-types",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 437760,
+      "dimension": 384,
+      "bodyHash": "e06e5734f58c5735"
+    },
+    {
+      "id": "domain_concepts/shader-graph-node-types#1",
+      "entryId": "domain_concepts/shader-graph-node-types",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 439296,
+      "dimension": 384,
+      "bodyHash": "69f9988e132ac828"
+    },
+    {
+      "id": "domain_concepts/shader-graph-node-types#2",
+      "entryId": "domain_concepts/shader-graph-node-types",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 440832,
+      "dimension": 384,
+      "bodyHash": "f46e4e4d175c3e96"
+    },
+    {
+      "id": "domain_concepts/shader-graph-node-types#3",
+      "entryId": "domain_concepts/shader-graph-node-types",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 442368,
+      "dimension": 384,
+      "bodyHash": "e5eef674f5d7ee87"
+    },
+    {
+      "id": "domain_concepts/shader-graph-node-types#4",
+      "entryId": "domain_concepts/shader-graph-node-types",
+      "chunkIndex": 4,
+      "heading": "",
+      "offset": 443904,
+      "dimension": 384,
+      "bodyHash": "da712e6a697756ec"
+    },
+    {
+      "id": "domain_concepts/shader-graph-node-types#5",
+      "entryId": "domain_concepts/shader-graph-node-types",
+      "chunkIndex": 5,
+      "heading": "",
+      "offset": 445440,
+      "dimension": 384,
+      "bodyHash": "e9bda3dc75ec8436"
+    },
+    {
+      "id": "domain_concepts/shader-graph-node-types#6",
+      "entryId": "domain_concepts/shader-graph-node-types",
+      "chunkIndex": 6,
+      "heading": "",
+      "offset": 446976,
+      "dimension": 384,
+      "bodyHash": "19a9bf81cf3aaa25"
+    },
+    {
+      "id": "domain_concepts/shader-graph-node-types#7",
+      "entryId": "domain_concepts/shader-graph-node-types",
+      "chunkIndex": 7,
+      "heading": "",
+      "offset": 448512,
+      "dimension": 384,
+      "bodyHash": "23ff3967dd809f01"
+    },
+    {
+      "id": "domain_concepts/shader-graph-node-types#8",
+      "entryId": "domain_concepts/shader-graph-node-types",
+      "chunkIndex": 8,
+      "heading": "",
+      "offset": 450048,
+      "dimension": 384,
+      "bodyHash": "3e42bffb7b4a5b24"
+    },
+    {
+      "id": "domain_concepts/shader-reference#0",
+      "entryId": "domain_concepts/shader-reference",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 451584,
+      "dimension": 384,
+      "bodyHash": "56048cd82dec065f"
+    },
+    {
+      "id": "domain_concepts/shader-reference#1",
+      "entryId": "domain_concepts/shader-reference",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 453120,
+      "dimension": 384,
+      "bodyHash": "cec2d42ba6324730"
+    },
+    {
+      "id": "domain_concepts/shader-reference#2",
+      "entryId": "domain_concepts/shader-reference",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 454656,
+      "dimension": 384,
+      "bodyHash": "c864973126625e89"
+    },
+    {
+      "id": "domain_concepts/shader-reference#3",
+      "entryId": "domain_concepts/shader-reference",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 456192,
+      "dimension": 384,
+      "bodyHash": "353528b731d09195"
+    },
+    {
+      "id": "domain_concepts/shader-reference#4",
+      "entryId": "domain_concepts/shader-reference",
+      "chunkIndex": 4,
+      "heading": "",
+      "offset": 457728,
+      "dimension": 384,
+      "bodyHash": "efb898bd49b24e23"
+    },
+    {
+      "id": "domain_concepts/shader-reference#5",
+      "entryId": "domain_concepts/shader-reference",
+      "chunkIndex": 5,
+      "heading": "",
+      "offset": 459264,
+      "dimension": 384,
+      "bodyHash": "3f2ee1e81adf3b0a"
+    },
+    {
+      "id": "domain_concepts/spatial-reasoning-guide#0",
+      "entryId": "domain_concepts/spatial-reasoning-guide",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 460800,
+      "dimension": 384,
+      "bodyHash": "54ae469711407c4d"
+    },
+    {
+      "id": "domain_concepts/spatial-reasoning-guide#1",
+      "entryId": "domain_concepts/spatial-reasoning-guide",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 462336,
+      "dimension": 384,
+      "bodyHash": "1efc79554a56838f"
+    },
+    {
+      "id": "domain_concepts/spatial-reasoning-guide#2",
+      "entryId": "domain_concepts/spatial-reasoning-guide",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 463872,
+      "dimension": 384,
+      "bodyHash": "efb96876ee8288b6"
+    },
+    {
+      "id": "domain_concepts/spatial-reasoning-guide#3",
+      "entryId": "domain_concepts/spatial-reasoning-guide",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 465408,
+      "dimension": 384,
+      "bodyHash": "43e132ba5eeb328c"
+    },
+    {
+      "id": "domain_concepts/spatial-reasoning-guide#4",
+      "entryId": "domain_concepts/spatial-reasoning-guide",
+      "chunkIndex": 4,
+      "heading": "",
+      "offset": 466944,
+      "dimension": 384,
+      "bodyHash": "8405ddfc0ede37b8"
+    },
+    {
+      "id": "domain_concepts/state-manager-patterns#0",
+      "entryId": "domain_concepts/state-manager-patterns",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 468480,
+      "dimension": 384,
+      "bodyHash": "e198414fd7bc09f4"
+    },
+    {
+      "id": "domain_concepts/state-manager-patterns#1",
+      "entryId": "domain_concepts/state-manager-patterns",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 470016,
+      "dimension": 384,
+      "bodyHash": "cfe37bcb9a0b648e"
+    },
+    {
+      "id": "domain_concepts/state-manager-patterns#2",
+      "entryId": "domain_concepts/state-manager-patterns",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 471552,
+      "dimension": 384,
+      "bodyHash": "acd2a4fa95854947"
+    },
+    {
+      "id": "domain_concepts/state-manager-patterns#3",
+      "entryId": "domain_concepts/state-manager-patterns",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 473088,
+      "dimension": 384,
+      "bodyHash": "c44ad4f7fc7af74e"
+    },
+    {
+      "id": "domain_concepts/state-manager-patterns#4",
+      "entryId": "domain_concepts/state-manager-patterns",
+      "chunkIndex": 4,
+      "heading": "property_name here is the project-qualified name shown by list_properties on the State:",
+      "offset": 474624,
+      "dimension": 384,
+      "bodyHash": "68473409d9ffa903"
+    },
+    {
+      "id": "domain_concepts/state-manager-patterns#5",
+      "entryId": "domain_concepts/state-manager-patterns",
+      "chunkIndex": 5,
+      "heading": "property_name here is the project-qualified name shown by list_properties on the State:",
+      "offset": 476160,
+      "dimension": 384,
+      "bodyHash": "c438e9d0a35a0a89"
+    },
+    {
+      "id": "domain_concepts/state-manager-patterns#6",
+      "entryId": "domain_concepts/state-manager-patterns",
+      "chunkIndex": 6,
+      "heading": "property_name here is the project-qualified name shown by list_properties on the State:",
+      "offset": 477696,
+      "dimension": 384,
+      "bodyHash": "09151297606441bc"
+    },
+    {
+      "id": "domain_concepts/state-manager-patterns#7",
+      "entryId": "domain_concepts/state-manager-patterns",
+      "chunkIndex": 7,
+      "heading": "property_name here is the project-qualified name shown by list_properties on the State:",
+      "offset": 479232,
+      "dimension": 384,
+      "bodyHash": "91f3df04874aff2d"
+    },
+    {
+      "id": "domain_concepts/state-manager-patterns#8",
+      "entryId": "domain_concepts/state-manager-patterns",
+      "chunkIndex": 8,
+      "heading": "property_name here is the project-qualified name shown by list_properties on the State:",
+      "offset": 480768,
+      "dimension": 384,
+      "bodyHash": "ada32cc6379aae79"
+    },
+    {
+      "id": "domain_concepts/tag-management-reference#0",
+      "entryId": "domain_concepts/tag-management-reference",
+      "chunkIndex": 0,
+      "heading": "delete",
+      "offset": 482304,
+      "dimension": 384,
+      "bodyHash": "c48daa774521ae3a"
+    },
+    {
+      "id": "domain_concepts/tag-management-reference#1",
+      "entryId": "domain_concepts/tag-management-reference",
+      "chunkIndex": 1,
+      "heading": "API Details",
+      "offset": 483840,
+      "dimension": 384,
+      "bodyHash": "d3f827b9346ff12b"
+    },
+    {
+      "id": "domain_concepts/tag-management-reference#2",
+      "entryId": "domain_concepts/tag-management-reference",
+      "chunkIndex": 2,
+      "heading": "API Details",
+      "offset": 485376,
+      "dimension": 384,
+      "bodyHash": "8794c432d82f6f0d"
+    },
+    {
+      "id": "domain_concepts/trajectory-types-reference#0",
+      "entryId": "domain_concepts/trajectory-types-reference",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 486912,
+      "dimension": 384,
+      "bodyHash": "29b3cc22401ce973"
+    },
+    {
+      "id": "domain_concepts/trajectory-types-reference#1",
+      "entryId": "domain_concepts/trajectory-types-reference",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 488448,
+      "dimension": 384,
+      "bodyHash": "cb0e35e699f376c6"
+    },
+    {
+      "id": "domain_concepts/trajectory-types-reference#2",
+      "entryId": "domain_concepts/trajectory-types-reference",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 489984,
+      "dimension": 384,
+      "bodyHash": "0e1108e403d34eb4"
+    },
+    {
+      "id": "domain_concepts/trajectory-types-reference#3",
+      "entryId": "domain_concepts/trajectory-types-reference",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 491520,
+      "dimension": 384,
+      "bodyHash": "a7dc614b37f5b7d7"
+    },
+    {
+      "id": "domain_concepts/trajectory-types-reference#4",
+      "entryId": "domain_concepts/trajectory-types-reference",
+      "chunkIndex": 4,
+      "heading": "",
+      "offset": 493056,
+      "dimension": 384,
+      "bodyHash": "11db9f3be7487ddc"
+    },
+    {
+      "id": "domain_concepts/trajectory-types-reference#5",
+      "entryId": "domain_concepts/trajectory-types-reference",
+      "chunkIndex": 5,
+      "heading": "",
+      "offset": 494592,
+      "dimension": 384,
+      "bodyHash": "43f74a14e059ac61"
+    },
+    {
+      "id": "domain_concepts/trajectory-types-reference#6",
+      "entryId": "domain_concepts/trajectory-types-reference",
+      "chunkIndex": 6,
+      "heading": "",
+      "offset": 496128,
+      "dimension": 384,
+      "bodyHash": "2b893077d6bc8909"
+    },
+    {
+      "id": "domain_concepts/trigger-action-types-reference#0",
+      "entryId": "domain_concepts/trigger-action-types-reference",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 497664,
+      "dimension": 384,
+      "bodyHash": "adc93276eecc4853"
+    },
+    {
+      "id": "domain_concepts/trigger-action-types-reference#1",
+      "entryId": "domain_concepts/trigger-action-types-reference",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 499200,
+      "dimension": 384,
+      "bodyHash": "7f85ef2fc6fba179"
+    },
+    {
+      "id": "domain_concepts/trigger-action-types-reference#2",
+      "entryId": "domain_concepts/trigger-action-types-reference",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 500736,
+      "dimension": 384,
+      "bodyHash": "7dea6e23f74b29ad"
+    },
+    {
+      "id": "domain_concepts/trigger-action-types-reference#3",
+      "entryId": "domain_concepts/trigger-action-types-reference",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 502272,
+      "dimension": 384,
+      "bodyHash": "01ea9b969b1b150c"
+    },
+    {
+      "id": "domain_concepts/trigger-action-types-reference#4",
+      "entryId": "domain_concepts/trigger-action-types-reference",
+      "chunkIndex": 4,
+      "heading": "",
+      "offset": 503808,
+      "dimension": 384,
+      "bodyHash": "f2f89a0257af8923"
+    },
+    {
+      "id": "domain_concepts/trigger-action-types-reference#5",
+      "entryId": "domain_concepts/trigger-action-types-reference",
+      "chunkIndex": 5,
+      "heading": "",
+      "offset": 505344,
+      "dimension": 384,
+      "bodyHash": "ce5b42e7d2e985d7"
+    },
+    {
+      "id": "domain_concepts/trigger-action-types-reference#6",
+      "entryId": "domain_concepts/trigger-action-types-reference",
+      "chunkIndex": 6,
+      "heading": "",
+      "offset": 506880,
+      "dimension": 384,
+      "bodyHash": "6fef03d963997cf1"
+    },
+    {
+      "id": "domain_concepts/trigger-action-types-reference#7",
+      "entryId": "domain_concepts/trigger-action-types-reference",
+      "chunkIndex": 7,
+      "heading": "",
+      "offset": 508416,
+      "dimension": 384,
+      "bodyHash": "52dc4f406acd6f3b"
+    },
+    {
+      "id": "domain_concepts/trigger-action-types-reference#8",
+      "entryId": "domain_concepts/trigger-action-types-reference",
+      "chunkIndex": 8,
+      "heading": "",
+      "offset": 509952,
+      "dimension": 384,
+      "bodyHash": "3b12fd794d00e067"
+    },
+    {
+      "id": "domain_concepts/trigger-action-types-reference#9",
+      "entryId": "domain_concepts/trigger-action-types-reference",
+      "chunkIndex": 9,
+      "heading": "",
+      "offset": 511488,
+      "dimension": 384,
+      "bodyHash": "4fd1d7b60253fdcb"
+    },
+    {
+      "id": "domain_concepts/trigger-action-types-reference#10",
+      "entryId": "domain_concepts/trigger-action-types-reference",
+      "chunkIndex": 10,
+      "heading": "",
+      "offset": 513024,
+      "dimension": 384,
+      "bodyHash": "df7c449646fcb7b2"
+    },
+    {
+      "id": "domain_concepts/trigger-action-types-reference#11",
+      "entryId": "domain_concepts/trigger-action-types-reference",
+      "chunkIndex": 11,
+      "heading": "",
+      "offset": 514560,
+      "dimension": 384,
+      "bodyHash": "e782be070187358d"
+    },
+    {
+      "id": "domain_concepts/trigger-types-reference#0",
+      "entryId": "domain_concepts/trigger-types-reference",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 516096,
+      "dimension": 384,
+      "bodyHash": "121528f937edf6b0"
+    },
+    {
+      "id": "domain_concepts/trigger-types-reference#1",
+      "entryId": "domain_concepts/trigger-types-reference",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 517632,
+      "dimension": 384,
+      "bodyHash": "f32c740aec3a844c"
+    },
+    {
+      "id": "domain_concepts/trigger-types-reference#2",
+      "entryId": "domain_concepts/trigger-types-reference",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 519168,
+      "dimension": 384,
+      "bodyHash": "d0001d6d235f7505"
+    },
+    {
+      "id": "domain_concepts/trigger-types-reference#3",
+      "entryId": "domain_concepts/trigger-types-reference",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 520704,
+      "dimension": 384,
+      "bodyHash": "14b1248c8f71010d"
+    },
+    {
+      "id": "domain_concepts/trigger-types-reference#4",
+      "entryId": "domain_concepts/trigger-types-reference",
+      "chunkIndex": 4,
+      "heading": "",
+      "offset": 522240,
+      "dimension": 384,
+      "bodyHash": "898933435016c68d"
+    },
+    {
+      "id": "domain_concepts/trigger-types-reference#5",
+      "entryId": "domain_concepts/trigger-types-reference",
+      "chunkIndex": 5,
+      "heading": "",
+      "offset": 523776,
+      "dimension": 384,
+      "bodyHash": "fb422d11f1ca6ff3"
+    },
+    {
+      "id": "domain_concepts/trigger-types-reference#6",
+      "entryId": "domain_concepts/trigger-types-reference",
+      "chunkIndex": 6,
+      "heading": "",
+      "offset": 525312,
+      "dimension": 384,
+      "bodyHash": "4a22948557736d82"
+    },
+    {
+      "id": "domain_concepts/trigger-types-reference#7",
+      "entryId": "domain_concepts/trigger-types-reference",
+      "chunkIndex": 7,
+      "heading": "",
+      "offset": 526848,
+      "dimension": 384,
+      "bodyHash": "58b8dbb39a1d7118"
+    },
+    {
+      "id": "domain_concepts/trigger-types-reference#8",
+      "entryId": "domain_concepts/trigger-types-reference",
+      "chunkIndex": 8,
+      "heading": "",
+      "offset": 528384,
+      "dimension": 384,
+      "bodyHash": "8907756fee0d9c2c"
+    },
+    {
+      "id": "domain_concepts/trigger-types-reference#9",
+      "entryId": "domain_concepts/trigger-types-reference",
+      "chunkIndex": 9,
+      "heading": "",
+      "offset": 529920,
+      "dimension": 384,
+      "bodyHash": "b49e028d37ccbde5"
+    },
+    {
+      "id": "domain_concepts/trigger-types-reference#10",
+      "entryId": "domain_concepts/trigger-types-reference",
+      "chunkIndex": 10,
+      "heading": "",
+      "offset": 531456,
+      "dimension": 384,
+      "bodyHash": "0d2d4c368e841783"
+    },
+    {
+      "id": "domain_concepts/trigger-types-reference#11",
+      "entryId": "domain_concepts/trigger-types-reference",
+      "chunkIndex": 11,
+      "heading": "",
+      "offset": 532992,
+      "dimension": 384,
+      "bodyHash": "60cbfae5db2bdbfe"
+    },
+    {
+      "id": "domain_concepts/trigger-types-reference#12",
+      "entryId": "domain_concepts/trigger-types-reference",
+      "chunkIndex": 12,
+      "heading": "",
+      "offset": 534528,
+      "dimension": 384,
+      "bodyHash": "48403995ce45395d"
+    },
+    {
+      "id": "domain_concepts/upgrade-materials-to-pbr-reference#0",
+      "entryId": "domain_concepts/upgrade-materials-to-pbr-reference",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 536064,
+      "dimension": 384,
+      "bodyHash": "367b3af33e769513"
+    },
+    {
+      "id": "domain_concepts/upgrade-materials-to-pbr-reference#1",
+      "entryId": "domain_concepts/upgrade-materials-to-pbr-reference",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 537600,
+      "dimension": 384,
+      "bodyHash": "9331e88f67f65480"
+    },
+    {
+      "id": "domain_concepts/upgrade-materials-to-pbr-reference#2",
+      "entryId": "domain_concepts/upgrade-materials-to-pbr-reference",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 539136,
+      "dimension": 384,
+      "bodyHash": "86b1a352cb43c189"
+    },
+    {
+      "id": "project_patterns/blender-pipeline-architecture#0",
+      "entryId": "project_patterns/blender-pipeline-architecture",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 540672,
+      "dimension": 384,
+      "bodyHash": "a3d9c56574b9936d"
+    },
+    {
+      "id": "project_patterns/blender-pipeline-architecture#1",
+      "entryId": "project_patterns/blender-pipeline-architecture",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 542208,
+      "dimension": 384,
+      "bodyHash": "80754b1fc24876db"
+    },
+    {
+      "id": "project_patterns/blender-pipeline-architecture#2",
+      "entryId": "project_patterns/blender-pipeline-architecture",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 543744,
+      "dimension": 384,
+      "bodyHash": "89b29b44f0acf858"
+    },
+    {
+      "id": "project_patterns/blender-pipeline-architecture#3",
+      "entryId": "project_patterns/blender-pipeline-architecture",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 545280,
+      "dimension": 384,
+      "bodyHash": "5ec8c54132a7947d"
+    },
+    {
+      "id": "project_patterns/fbx-naming-heuristics#0",
+      "entryId": "project_patterns/fbx-naming-heuristics",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 546816,
+      "dimension": 384,
+      "bodyHash": "e9cad9bf8e4914b1"
+    },
+    {
+      "id": "project_patterns/fbx-naming-heuristics#1",
+      "entryId": "project_patterns/fbx-naming-heuristics",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 548352,
+      "dimension": 384,
+      "bodyHash": "d922390c06dcb72a"
+    },
+    {
+      "id": "project_patterns/hmi-patterns#0",
+      "entryId": "project_patterns/hmi-patterns",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 549888,
+      "dimension": 384,
+      "bodyHash": "e47f1cb6b45dce8a"
+    },
+    {
+      "id": "project_patterns/hmi-patterns#1",
+      "entryId": "project_patterns/hmi-patterns",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 551424,
+      "dimension": 384,
+      "bodyHash": "83a78fa064439ecf"
+    },
+    {
+      "id": "project_patterns/instrument-cluster-architecture#0",
+      "entryId": "project_patterns/instrument-cluster-architecture",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 552960,
+      "dimension": 384,
+      "bodyHash": "2694e11fc1d1ac15"
+    },
+    {
+      "id": "project_patterns/vehicle-project-architecture#0",
+      "entryId": "project_patterns/vehicle-project-architecture",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 554496,
+      "dimension": 384,
+      "bodyHash": "4855d0f03d64b1e5"
+    },
+    {
+      "id": "error_corrections/absolute-node-paths#0",
+      "entryId": "error_corrections/absolute-node-paths",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 556032,
+      "dimension": 384,
+      "bodyHash": "f56fef03d08a8f31"
+    },
+    {
+      "id": "error_corrections/absolute-node-paths#1",
+      "entryId": "error_corrections/absolute-node-paths",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 557568,
+      "dimension": 384,
+      "bodyHash": "addcfc07328a269a"
+    },
+    {
+      "id": "error_corrections/do-not-replace-functional-car-as-single-mesh#0",
+      "entryId": "error_corrections/do-not-replace-functional-car-as-single-mesh",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 559104,
+      "dimension": 384,
+      "bodyHash": "ebc78e713177cc68"
+    },
+    {
+      "id": "error_corrections/material-type-vs-instance-naming#0",
+      "entryId": "error_corrections/material-type-vs-instance-naming",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 560640,
+      "dimension": 384,
+      "bodyHash": "50c0e71649ec7190"
+    },
+    {
+      "id": "error_corrections/material-type-vs-instance-naming#1",
+      "entryId": "error_corrections/material-type-vs-instance-naming",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 562176,
+      "dimension": 384,
+      "bodyHash": "9b1712eda5fa9716"
+    },
+    {
+      "id": "error_corrections/prefer-builtin-material-over-custom-shader#0",
+      "entryId": "error_corrections/prefer-builtin-material-over-custom-shader",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 563712,
+      "dimension": 384,
+      "bodyHash": "e807b61047587c67"
+    },
+    {
+      "id": "error_corrections/prefer-builtin-material-over-custom-shader#1",
+      "entryId": "error_corrections/prefer-builtin-material-over-custom-shader",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 565248,
+      "dimension": 384,
+      "bodyHash": "d3b67305fc32fb74"
+    },
+    {
+      "id": "error_corrections/preprocessor-values-are-integers#0",
+      "entryId": "error_corrections/preprocessor-values-are-integers",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 566784,
+      "dimension": 384,
+      "bodyHash": "1b8e7beb2052ab93"
+    },
+    {
+      "id": "error_corrections/preprocessor-values-are-integers#1",
+      "entryId": "error_corrections/preprocessor-values-are-integers",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 568320,
+      "dimension": 384,
+      "bodyHash": "17a493514ccf58d3"
+    },
+    {
+      "id": "error_corrections/shader-graph-color-param-must-be-color4#0",
+      "entryId": "error_corrections/shader-graph-color-param-must-be-color4",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 569856,
+      "dimension": 384,
+      "bodyHash": "f36ef328687a0f7a"
+    },
+    {
+      "id": "error_corrections/shader-graph-color-param-must-be-color4#1",
+      "entryId": "error_corrections/shader-graph-color-param-must-be-color4",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 571392,
+      "dimension": 384,
+      "bodyHash": "78bd29ac2a9fa310"
+    },
+    {
+      "id": "error_corrections/shader-graph-color-param-must-be-color4#2",
+      "entryId": "error_corrections/shader-graph-color-param-must-be-color4",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 572928,
+      "dimension": 384,
+      "bodyHash": "cd94949200615c22"
+    },
+    {
+      "id": "error_corrections/shader-graph-math-ops-catalog-is-closed#0",
+      "entryId": "error_corrections/shader-graph-math-ops-catalog-is-closed",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 574464,
+      "dimension": 384,
+      "bodyHash": "b003f035e0a41b01"
+    },
+    {
+      "id": "error_corrections/shader-graph-math-ops-catalog-is-closed#1",
+      "entryId": "error_corrections/shader-graph-math-ops-catalog-is-closed",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 576000,
+      "dimension": 384,
+      "bodyHash": "c96047d4e1582393"
+    },
+    {
+      "id": "error_corrections/shader-graph-math-ops-catalog-is-closed#2",
+      "entryId": "error_corrections/shader-graph-math-ops-catalog-is-closed",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 577536,
+      "dimension": 384,
+      "bodyHash": "da2c306cf87d098c"
+    },
+    {
+      "id": "error_corrections/shader-graph-math-ops-catalog-is-closed#3",
+      "entryId": "error_corrections/shader-graph-math-ops-catalog-is-closed",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 579072,
+      "dimension": 384,
+      "bodyHash": "c2ffed8f34e1d61f"
+    },
+    {
+      "id": "error_corrections/shader-graph-math-ops-catalog-is-closed#4",
+      "entryId": "error_corrections/shader-graph-math-ops-catalog-is-closed",
+      "chunkIndex": 4,
+      "heading": "",
+      "offset": 580608,
+      "dimension": 384,
+      "bodyHash": "53e061ae1596b4ff"
+    },
+    {
+      "id": "error_corrections/shader-graph-no-light-direction-node#0",
+      "entryId": "error_corrections/shader-graph-no-light-direction-node",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 582144,
+      "dimension": 384,
+      "bodyHash": "92921203fa2585f8"
+    },
+    {
+      "id": "error_corrections/shader-graph-no-light-direction-node#1",
+      "entryId": "error_corrections/shader-graph-no-light-direction-node",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 583680,
+      "dimension": 384,
+      "bodyHash": "0de558e34b4de1b7"
+    },
+    {
+      "id": "error_corrections/shader-graph-no-vector-splitter-node#0",
+      "entryId": "error_corrections/shader-graph-no-vector-splitter-node",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 585216,
+      "dimension": 384,
+      "bodyHash": "a5106696254c5fde"
+    },
+    {
+      "id": "error_corrections/shader-graph-no-vector-splitter-node#1",
+      "entryId": "error_corrections/shader-graph-no-vector-splitter-node",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 586752,
+      "dimension": 384,
+      "bodyHash": "58d2218ad443ecf6"
+    },
+    {
+      "id": "error_corrections/shader-graph-no-vector-splitter-node#2",
+      "entryId": "error_corrections/shader-graph-no-vector-splitter-node",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 588288,
+      "dimension": 384,
+      "bodyHash": "9c8af196bfbbda50"
+    },
+    {
+      "id": "error_corrections/shader-graph-no-vector-splitter-node#3",
+      "entryId": "error_corrections/shader-graph-no-vector-splitter-node",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 589824,
+      "dimension": 384,
+      "bodyHash": "6611b7ca981cea6c"
+    },
+    {
+      "id": "error_corrections/shader-graph-no-vector-splitter-node#4",
+      "entryId": "error_corrections/shader-graph-no-vector-splitter-node",
+      "chunkIndex": 4,
+      "heading": "",
+      "offset": 591360,
+      "dimension": 384,
+      "bodyHash": "7194b9c0a06f14a4"
+    },
+    {
+      "id": "error_corrections/shader-graph-no-vector-splitter-node#5",
+      "entryId": "error_corrections/shader-graph-no-vector-splitter-node",
+      "chunkIndex": 5,
+      "heading": "",
+      "offset": 592896,
+      "dimension": 384,
+      "bodyHash": "c4e7c29701730577"
+    },
+    {
+      "id": "error_corrections/shader-graph-no-vector-splitter-node#6",
+      "entryId": "error_corrections/shader-graph-no-vector-splitter-node",
+      "chunkIndex": 6,
+      "heading": "",
+      "offset": 594432,
+      "dimension": 384,
+      "bodyHash": "37e7a1bf99a93884"
+    },
+    {
+      "id": "error_corrections/shader-graph-pbr-needs-pre-existing-material-type#0",
+      "entryId": "error_corrections/shader-graph-pbr-needs-pre-existing-material-type",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 595968,
+      "dimension": 384,
+      "bodyHash": "972b35380e8c5275"
+    },
+    {
+      "id": "error_corrections/shader-graph-pbr-needs-pre-existing-material-type#1",
+      "entryId": "error_corrections/shader-graph-pbr-needs-pre-existing-material-type",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 597504,
+      "dimension": 384,
+      "bodyHash": "cb87fafcb157bdf7"
+    },
+    {
+      "id": "error_corrections/shader-graph-pbr-needs-pre-existing-material-type#2",
+      "entryId": "error_corrections/shader-graph-pbr-needs-pre-existing-material-type",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 599040,
+      "dimension": 384,
+      "bodyHash": "b6f111e3498d83ed"
+    },
+    {
+      "id": "error_corrections/shader-graph-pbr-needs-pre-existing-material-type#3",
+      "entryId": "error_corrections/shader-graph-pbr-needs-pre-existing-material-type",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 600576,
+      "dimension": 384,
+      "bodyHash": "34bb078703defeec"
+    },
+    {
+      "id": "error_corrections/shader-graph-pbr-normal-port-dropped#0",
+      "entryId": "error_corrections/shader-graph-pbr-normal-port-dropped",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 602112,
+      "dimension": 384,
+      "bodyHash": "df00e6d4810666d4"
+    },
+    {
+      "id": "error_corrections/shader-graph-pbr-normal-port-dropped#1",
+      "entryId": "error_corrections/shader-graph-pbr-normal-port-dropped",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 603648,
+      "dimension": 384,
+      "bodyHash": "12cd4f1d1cab7860"
+    },
+    {
+      "id": "error_corrections/shader-graph-time-driven-effects-need-nonzero-t0#0",
+      "entryId": "error_corrections/shader-graph-time-driven-effects-need-nonzero-t0",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 605184,
+      "dimension": 384,
+      "bodyHash": "e8ef587495428246"
+    },
+    {
+      "id": "error_corrections/shader-graph-time-driven-effects-need-nonzero-t0#1",
+      "entryId": "error_corrections/shader-graph-time-driven-effects-need-nonzero-t0",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 606720,
+      "dimension": 384,
+      "bodyHash": "d84f4da5be176b5d"
+    },
+    {
+      "id": "error_corrections/shader-graph-time-driven-effects-need-nonzero-t0#2",
+      "entryId": "error_corrections/shader-graph-time-driven-effects-need-nonzero-t0",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 608256,
+      "dimension": 384,
+      "bodyHash": "3b3edad72ba3536b"
+    },
+    {
+      "id": "error_corrections/shader-graph-time-driven-effects-need-nonzero-t0#3",
+      "entryId": "error_corrections/shader-graph-time-driven-effects-need-nonzero-t0",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 609792,
+      "dimension": 384,
+      "bodyHash": "71eea4168f7186c7"
+    },
+    {
+      "id": "error_corrections/shader-graph-time-driven-effects-need-nonzero-t0#4",
+      "entryId": "error_corrections/shader-graph-time-driven-effects-need-nonzero-t0",
+      "chunkIndex": 4,
+      "heading": "",
+      "offset": 611328,
+      "dimension": 384,
+      "bodyHash": "b9f1e7f5d0687a97"
+    },
+    {
+      "id": "error_corrections/shader-graph-time-driven-effects-need-nonzero-t0#5",
+      "entryId": "error_corrections/shader-graph-time-driven-effects-need-nonzero-t0",
+      "chunkIndex": 5,
+      "heading": "",
+      "offset": 612864,
+      "dimension": 384,
+      "bodyHash": "2900cb8581c92b3e"
+    },
+    {
+      "id": "error_corrections/shader-graph-validation-errors#0",
+      "entryId": "error_corrections/shader-graph-validation-errors",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 614400,
+      "dimension": 384,
+      "bodyHash": "a4dc12fe3df999f3"
+    },
+    {
+      "id": "error_corrections/shader-graph-validation-errors#1",
+      "entryId": "error_corrections/shader-graph-validation-errors",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 615936,
+      "dimension": 384,
+      "bodyHash": "a891cfbeb736f29a"
+    },
+    {
+      "id": "error_corrections/shader-graph-validation-errors#2",
+      "entryId": "error_corrections/shader-graph-validation-errors",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 617472,
+      "dimension": 384,
+      "bodyHash": "73d4b5d12f6ebc97"
+    },
+    {
+      "id": "error_corrections/shader-graph-validation-errors#3",
+      "entryId": "error_corrections/shader-graph-validation-errors",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 619008,
+      "dimension": 384,
+      "bodyHash": "bf5f0d6d7fcd7e5e"
+    },
+    {
+      "id": "error_corrections/shader-graph-validation-errors#4",
+      "entryId": "error_corrections/shader-graph-validation-errors",
+      "chunkIndex": 4,
+      "heading": "",
+      "offset": 620544,
+      "dimension": 384,
+      "bodyHash": "f63c5bf24331860e"
+    },
+    {
+      "id": "error_corrections/static-analysis-is-not-runtime-timing#0",
+      "entryId": "error_corrections/static-analysis-is-not-runtime-timing",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 622080,
+      "dimension": 384,
+      "bodyHash": "a8ad5932bacb1309"
+    },
+    {
+      "id": "error_corrections/use-read-stored-result-for-handles#0",
+      "entryId": "error_corrections/use-read-stored-result-for-handles",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 623616,
+      "dimension": 384,
+      "bodyHash": "810262b93d0c83d9"
+    },
+    {
+      "id": "error_corrections/use-read-stored-result-for-handles#1",
+      "entryId": "error_corrections/use-read-stored-result-for-handles",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 625152,
+      "dimension": 384,
+      "bodyHash": "cd4b70af7f151cf1"
+    },
+    {
+      "id": "error_corrections/visual-similarity-requires-evidence#0",
+      "entryId": "error_corrections/visual-similarity-requires-evidence",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 626688,
+      "dimension": 384,
+      "bodyHash": "80f0056ea8d909a0"
+    },
+    {
+      "id": "best_practices/batch-tools-usage#0",
+      "entryId": "best_practices/batch-tools-usage",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 628224,
+      "dimension": 384,
+      "bodyHash": "5a3647b2a4513612"
+    },
+    {
+      "id": "best_practices/batch-tools-usage#1",
+      "entryId": "best_practices/batch-tools-usage",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 629760,
+      "dimension": 384,
+      "bodyHash": "b5b2cc4e47d1ec02"
+    },
+    {
+      "id": "best_practices/binding-cookbook#0",
+      "entryId": "best_practices/binding-cookbook",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 631296,
+      "dimension": 384,
+      "bodyHash": "4817857c7bbf15cf"
+    },
+    {
+      "id": "best_practices/binding-cookbook#1",
+      "entryId": "best_practices/binding-cookbook",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 632832,
+      "dimension": 384,
+      "bodyHash": "7174711ecc7ffbdc"
+    },
+    {
+      "id": "best_practices/binding-cookbook#2",
+      "entryId": "best_practices/binding-cookbook",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 634368,
+      "dimension": 384,
+      "bodyHash": "b82f5664eb5340e9"
+    },
+    {
+      "id": "best_practices/binding-cookbook#3",
+      "entryId": "best_practices/binding-cookbook",
+      "chunkIndex": 3,
+      "heading": "",
+      "offset": 635904,
+      "dimension": 384,
+      "bodyHash": "550f0c4b845f732a"
+    },
+    {
+      "id": "best_practices/kanzi-agent-user-intent-map#0",
+      "entryId": "best_practices/kanzi-agent-user-intent-map",
+      "chunkIndex": 0,
+      "heading": "Kanzi Agent User-Intent Map",
+      "offset": 637440,
+      "dimension": 384,
+      "bodyHash": "6a40ee3d34f811bc"
+    },
+    {
+      "id": "best_practices/kanzi-agent-user-intent-map#1",
+      "entryId": "best_practices/kanzi-agent-user-intent-map",
+      "chunkIndex": 1,
+      "heading": "Kanzi Agent User-Intent Map",
+      "offset": 638976,
+      "dimension": 384,
+      "bodyHash": "79feea07bce4ea3f"
+    },
+    {
+      "id": "best_practices/kanzi-agent-user-intent-map#2",
+      "entryId": "best_practices/kanzi-agent-user-intent-map",
+      "chunkIndex": 2,
+      "heading": "Kanzi Agent User-Intent Map",
+      "offset": 640512,
+      "dimension": 384,
+      "bodyHash": "09152906242e6725"
+    },
+    {
+      "id": "best_practices/kanzi-agent-user-intent-map#3",
+      "entryId": "best_practices/kanzi-agent-user-intent-map",
+      "chunkIndex": 3,
+      "heading": "How to Use This Map",
+      "offset": 642048,
+      "dimension": 384,
+      "bodyHash": "d71a1a71affa5881"
+    },
+    {
+      "id": "best_practices/prefab-usage#0",
+      "entryId": "best_practices/prefab-usage",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 643584,
+      "dimension": 384,
+      "bodyHash": "b7477b1722a8d07f"
+    },
+    {
+      "id": "best_practices/prefab-usage#1",
+      "entryId": "best_practices/prefab-usage",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 645120,
+      "dimension": 384,
+      "bodyHash": "b41a11928f34ce8b"
+    },
+    {
+      "id": "best_practices/prefab-usage#2",
+      "entryId": "best_practices/prefab-usage",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 646656,
+      "dimension": 384,
+      "bodyHash": "1d254185bc6f2494"
+    },
+    {
+      "id": "best_practices/release-acceptance-gates#0",
+      "entryId": "best_practices/release-acceptance-gates",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 648192,
+      "dimension": 384,
+      "bodyHash": "e1283f26f28cb8c4"
+    },
+    {
+      "id": "best_practices/validation-playbook#0",
+      "entryId": "best_practices/validation-playbook",
+      "chunkIndex": 0,
+      "heading": "",
+      "offset": 649728,
+      "dimension": 384,
+      "bodyHash": "2747fe6ca4ccf129"
+    },
+    {
+      "id": "best_practices/validation-playbook#1",
+      "entryId": "best_practices/validation-playbook",
+      "chunkIndex": 1,
+      "heading": "",
+      "offset": 651264,
+      "dimension": 384,
+      "bodyHash": "ea33d476818451da"
+    },
+    {
+      "id": "best_practices/validation-playbook#2",
+      "entryId": "best_practices/validation-playbook",
+      "chunkIndex": 2,
+      "heading": "",
+      "offset": 652800,
+      "dimension": 384,
+      "bodyHash": "2a66f1c6d6772f0a"
+    }
+  ]
+}

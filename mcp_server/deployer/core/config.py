@@ -31,7 +31,8 @@ DEFAULT_COMPONENTS = {
         "args_template": ["--config", "{conf}/config.json",
                           "--log-path", "{logs}/http.log",
                           "--skills-dir", "{skills}",
-                          "--plugins-dir", "{plugins}"],
+                          "--plugins-dir", "{plugins}",
+                          "--knowledge-dir", "{knowledge}"],
         # http 组件是裸 HTTP MCP 端点（asyncio.start_server），不是 WebSocket：
         # 用 http 探测（收到任意 HTTP 响应即健康），发 Upgrade 握手会失败
         "health": {"type": "http", "host": "127.0.0.1", "port": 9001},
@@ -57,6 +58,7 @@ DEFAULT_CONFIG = {
         "bin": "bin", "conf": "conf", "logs": "logs",
         "src": "src", "tmp": "tmp_results", "data": "data",
         "skills": "data/skills", "backup": "_backup",
+        "knowledge": "data/knowledge",
     },
     "web": {
         "bind": "0.0.0.0",
@@ -105,12 +107,11 @@ DEFAULT_CONFIG = {
         },
         "kzmcp_plugin": {
             "label": "KzMCPChatPlugin (DLL)",
-            "build_type": "msbuild",
+            "build_type": "script",
             "cwd": ".",
-            "project": "KzMCPChatPlugin.sln",
-            "configuration": "Release",
-            "platform": "Any CPU",
+            "script": "build.bat",
             "output": "bin/Release/KzMCPChatPlugin.dll",
+            "timeout_s": 3600,
         },
         "cppcheck_tool": {
             "label": "静态检查工具",

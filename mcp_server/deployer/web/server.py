@@ -254,6 +254,12 @@ class Handler(BaseHTTPRequestHandler):
                 if code == 200 and body.get("ok") and body.get("data"):
                     return self._send_file(body["data"]["path"], body["data"]["filename"])
                 return self._json(code, body)
+            elif path == "/api/knowledge/status":
+                code, body = api.knowledge_status(CTX)
+                return self._json(code, body)
+            elif path == "/api/knowledge/rebuild":
+                code, body = api.knowledge_rebuild(CTX, {})
+                return self._json(code, body)
             elif path == "/api/mcp":
                 code, body = api.mcp_get(CTX)
             elif path == "/api/mcp/user/add":

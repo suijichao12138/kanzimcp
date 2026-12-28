@@ -91,7 +91,6 @@
     <div class="card-head"><h2>产物下载</h2></div>
     <p class="muted">从最新源码编译并下载产物（不影响正在运行的服务）。</p>
     <div class="row" id="artifact-btns">
-      <button class="btn" onclick="buildArtifact('nlp_worker')">📦 编译下载 NLP Worker</button>
       <button class="btn" onclick="buildArtifact('kzmcp_plugin')">🧩 编译下载 KzMCPChatPlugin (DLL)</button>
       <span id="artifact-hint" class="muted"></span>
     </div>
@@ -105,6 +104,17 @@
     <div class="row">
       <button class="btn btn-primary" onclick="deployScanTool()">🔧 部署静态检查工具</button>
       <span id="scan-tool-hint" class="muted"></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>知识库索引</h2></div>
+    <p class="muted">官方 108 篇知识库（<code>data/knowledge</code>，部署时自动同步）。
+      BGE-M3 向量索引启动时不自动重建，首次部署或知识库更新后请手动创建。</p>
+    <div class="row">
+      <button class="btn" onclick="knowledgeStatus()">📊 索引状态</button>
+      <button class="btn btn-primary" onclick="knowledgeRebuild()">🔨 创建/重建索引</button>
+      <span id="knowledge-hint" class="muted"></span>
     </div>
   </div>
 

@@ -6,6 +6,7 @@
 """
 import json
 import shutil
+import tempfile
 import time
 from pathlib import Path
 
@@ -40,6 +41,7 @@ def _missing_configs(paths) -> list:
         ("config.json", paths.comp_config("http")),
         ("users.json", paths.users_json()),
         ("feishu_config.json", paths.comp_config("feishu")),
+        ("relay_config.json", paths.comp_config("relay")),
     ]
     return [name for name, p in want if not p.exists()]
 
@@ -201,6 +203,51 @@ def do_deploy(cfg: dict, paths, tag: str = "", progress=None, do_build: bool = T
             _restore(backups, components, paths)
             return False, f"部署失败已回滚: {msg}"
         rep("deploy", msg, 86)
+
+    # ── 7.5 同步知识库源（源码仓库 kanzi-knowledge → data/knowledge）──
+    # 知识库源在源码 mcp_server/kanzi-knowledge/（与 kanzi-all-skills-intranet 同级，
+    # git 管理）；运行实例 data/knowledge/ 由 http 组件 --knowledge-dir 读取。
+    # 部署时全量同步（保留已建的向量索引 index/，避免每次部署都要重建索引）。
+    try:
+        src_kb = paths.src / "mcp_server/kanzi-knowledge"
+        if src_kb.exists():
+            import shutil as _sh
+            # 先备份现有索引（若有）到临时目录（rmtree 会连它一起删）
+            _keep_idx_tmp = None
+            if paths.knowledge.exists():
+                idx_dir = paths.knowledge / "index"
+                if idx_dir.exists():
+                    _keep_idx_tmp = Path(tempfile.mkdtemp(prefix="kb_idx_")) / "index"
+                    _sh.copytree(idx_dir, _keep_idx_tmp)
+            # 清旧内容后全量复制
+            if paths.knowledge.exists():
+                _sh.rmtree(paths.knowledge, ignore_errors=True)
+            _sh.copytree(src_kb, paths.knowledge)
+            # 把旧索引放回去（文档名不变则启动秒加载，无需重建）
+            if _keep_idx_tmp and _keep_idx_tmp.exists():
+                dest_idx = paths.knowledge / "index"
+                if dest_idx.exists():
+                    _sh.rmtree(dest_idx, ignore_errors=True)
+                _sh.copytree(_keep_idx_tmp, dest_idx)
+                _sh.rmtree(_keep_idx_tmp.parent, ignore_errors=True)
+                rep("conf", "知识库已同步（保留索引，启动秒加载）", 87)
+            else:
+                rep("conf", "知识库已同步 (mcp_server/kanzi-knowledge)，请在知识库索引卡片手动创建索引", 87)
+    except Exception as e:                                  # noqa: BLE001
+        return False, f"同步知识库失败: {e}"
+
+    # ── 7.6 复制 relay 公共配置到运行目录 ──
+    # relay_multi.py 的 58081 配置服务读 <exe 同目录>/config.json；
+    # 部署后必须把生成的公共配置复制到 bin/，否则插件拉取 58081 会 404。
+    try:
+        relay_cfg = paths.comp_config("relay")
+        if relay_cfg.exists():
+            dst = paths.bin / "config.json"
+            paths.bin.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(relay_cfg, dst)
+            rep("conf", f"relay 公共配置已复制 → {dst.name}", 88)
+    except Exception as e:                                  # noqa: BLE001
+        return False, f"复制 relay 配置失败: {e}"
 
     # ── 8. 启动 ──
     rep("start", "启动组件 …", 90)

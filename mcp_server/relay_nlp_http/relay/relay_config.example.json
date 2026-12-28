@@ -9,7 +9,8 @@
     { "name": "kanzi-skill-mcp",      "url": "http://<RELAY_HOST>:9001/kanzi_skill_mcp",      "enabled": true },
     { "name": "kanzi-plugin-doc-mcp", "url": "http://<RELAY_HOST>:9001/kanzi_plugin_doc_mcp", "enabled": true },
     { "name": "kanzi-api-mcp",        "url": "http://<RELAY_HOST>:9001/kanzi_api_mcp",        "enabled": true },
-    { "name": "kanzi-doc-mcp",        "url": "http://<RELAY_HOST>:9001/kanzi_doc_mcp",        "enabled": true }
+    { "name": "kanzi-doc-mcp",        "url": "http://<RELAY_HOST>:9001/kanzi_doc_mcp",        "enabled": true },
+    { "name": "kanzi-knowledge-mcp", "url": "http://<RELAY_HOST>:9001/kanzi_knowledge_mcp", "enabled": true }
   ],
   "permissions": {
     "default": "allow",

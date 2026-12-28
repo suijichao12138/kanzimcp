@@ -618,6 +618,74 @@ def test_notify(ctx) -> tuple:
     return _ok({"detail": msg}) if ok else _err(msg, 500)
 
 
+# ══════════════════════ 知识库索引管理（BGE-M3 向量检索）═════════════════════
+# 索引由 deployer 手动触发重建（启动不自动重建，避免冷启动卡 4 分钟）：
+# 通过 http 网关的 /kanzi_knowledge_mcp 端点调 rebuild_knowledge_index 工具。
+
+
+def _http_gateway_base(ctx) -> str:
+    """http 组件网关地址（health 配置里的端口）。"""
+    comps = ctx.cfg.get("components") or cfgmod.DEFAULT_COMPONENTS
+    hc = (comps.get("http", {}) or {}).get("health", {})
+    port = int(hc.get("port") or 9001)
+    return f"http://127.0.0.1:{port}"
+
+
+def knowledge_status(ctx) -> tuple:
+    """GET /api/knowledge/status — 知识库目录 + 索引是否就绪。"""
+    d = ctx.paths.knowledge
+    if not d.exists():
+        return _ok({"ok": False, "exists": False, "error": "知识库目录不存在（部署后自动同步）"})
+    files = [p for p in d.rglob("*.md") if "zh/" not in str(p)]
+    index_file = d / "index" / "embeddings.json"
+    ready = False
+    if index_file.exists():
+        try:
+            data = json.loads(index_file.read_text(encoding="utf-8"))
+            ready = data.get("docs") == [
+                str(p.relative_to(d)).replace("\\", "/") for p in files]
+        except Exception:                                   # noqa: BLE001
+            ready = False
+    return _ok({"ok": True, "exists": True,
+                "docs": len(files),
+                "index_ready": ready,
+                "index_file": str(index_file) if index_file.exists() else "",
+                "dir": str(d)})
+
+
+def knowledge_rebuild(ctx, body: dict) -> tuple:
+    """POST /api/knowledge/rebuild — 手动重建向量索引（长任务）。"""
+    if tasks.any_running():
+        return _err("已有任务在执行中，请等它结束", 409)
+    base = _http_gateway_base(ctx)
+    url = f"{base}/kanzi_knowledge_mcp"
+
+    def job(task):
+        task.update("build", "发送重建指令到 http 网关 …", 10)
+        payload = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                   "params": {"name": "rebuild_knowledge_index", "arguments": {}}}
+        try:
+            import urllib.request
+            req = urllib.request.Request(
+                url, data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json"}, method="POST")
+            resp = json.loads(urllib.request.urlopen(req, timeout=15).read().decode("utf-8"))
+        except Exception as e:                               # noqa: BLE001
+            task.done(False, f"无法连接 http 网关 {url}: {e}")
+            return
+        if "error" in resp:
+            task.done(False, f"重建失败: {resp['error']}")
+            return
+        res = resp.get("result", {}).get("structuredContent", {})
+        if res.get("ok"):
+            task.done(True, f"索引重建完成: {res.get('docs', '?')} 篇")
+        else:
+            task.done(False, res.get("error", "重建失败"))
+
+    t = tasks.start("knowledge", "重建知识库索引", job)
+    return _ok(t.to_dict())
+
+
 # ══════════════════════ 按需产物下载（nlp_worker / KzMCPChatPlugin）═════════════════════
 
 def artifacts_config(ctx) -> dict:

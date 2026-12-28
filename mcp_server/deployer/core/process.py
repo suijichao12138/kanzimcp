@@ -29,6 +29,7 @@ def build_args(args_template: list, paths, comp_name: str, component: dict) -> l
         "data": str(paths.data),
         "skills": str(paths.skills),
         "plugins": str(paths.plugins),
+        "knowledge": str(paths.knowledge),
         "name": comp_name,
     }
     # 允许组件配置里直接写 args（覆盖模板）

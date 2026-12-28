@@ -262,7 +262,7 @@ function watchTask(id) {
 // ══════════ 配置 ══════════
 
 /** 产物下载：编译（长任务）→ 完成后触发下载。 */
-const _ARTIFACT_LABELS = { nlp_worker: 'NLP Worker', kzmcp_plugin: 'KzMCPChatPlugin (DLL)' };
+const _ARTIFACT_LABELS = { kzmcp_plugin: 'KzMCPChatPlugin (DLL)' };
 
 async function buildArtifact(name) {
   const label = _ARTIFACT_LABELS[name] || name;
@@ -1254,6 +1254,45 @@ async function deployScanTool() {
     });
   } else if (hint) {
     hint.textContent = '已启动，请稍后到「代码检查」页查看工具状态';
+  }
+}
+
+// ══════════ 知识库索引管理 ══════════
+
+async function knowledgeStatus() {
+  const hint = $('knowledge-hint');
+  if (hint) hint.textContent = '查询中…';
+  const r = await call('GET', '/api/knowledge/status');
+  if (!r.ok) {
+    if (hint) hint.textContent = '';
+    return toast(r.error || '查询失败', 'err');
+  }
+  const d = r.data;
+  if (!d.exists) {
+    hint.textContent = '知识库目录不存在（先执行一键部署）';
+    return;
+  }
+  hint.textContent = `📚 ${d.docs} 篇 | ${d.index_ready ? '✅ 索引已就绪' : '⚠️ 索引未创建，点击「创建/重建索引」'}`;
+}
+
+async function knowledgeRebuild() {
+  const hint = $('knowledge-hint');
+  if (!confirm('创建/重建知识库向量索引？\n\n将用 BGE-M3 嵌入全部文档（首次约 3-5 分钟），期间可正常检索旧索引。')) return;
+  if (hint) hint.textContent = '正在启动…';
+  const r = await call('POST', '/api/knowledge/rebuild', {});
+  if (!r.ok) {
+    if (hint) hint.textContent = '';
+    return toast(r.error || '启动失败', 'err');
+  }
+  if (r.data && r.data.id) {
+    watchTask(r.data.id);
+    // 任务完成后刷新状态
+    const orig = _taskTimer;
+    setTimeout(() => {
+      if (!_taskTimer) knowledgeStatus();
+    }, 3000);
+  } else if (hint) {
+    hint.textContent = '已启动，请稍后查看任务进度';
   }
 }
 
