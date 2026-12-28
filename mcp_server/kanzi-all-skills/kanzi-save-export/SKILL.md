@@ -2,6 +2,13 @@
 name: kanzi-save-export
 description: Kanzi Studio 工程保存和 kzb 导出操作。通过 GeneratedCommandInvoker（@studio.get_Commands 获取）执行 SaveProject(Project) 和 ExportBinary(Project) 命令。
 ---
+## 🔍 知识库优先（2026-12-28 老隋定稿）
+
+> 执行本 skill 前，**先调 `query_knowledge` 检索相关知识**（9001 网关 `/kanzi_knowledge_mcp`，BGE-M3 中英双语）：
+> - **命中且适用于当前版本** → 按知识库内容执行（注意版本：官方文档是 4.1.x 工具名，3.9.x 插件模式须先查 `tool-mapping-3.9-vs-4.1` 映射表翻译成 `kz_*` 再执行；zh/ 插件文档按对应插件版本理解）。
+> - **未命中/不完整** → 按本 skill 步骤执行（skill 是 3.9.x 插件模式的完整任务单元）。
+> 检索关键词用任务主题（如"创建按钮" / "动画关键帧" / "binding"）。
+
 
 # Kanzi Studio 保存 & 导出
 
@@ -188,7 +195,7 @@ ws.close()
 | `ExportAllProjectBinaries()` | 导出所有工程的 kzb |
 | `ExportBinaryWithApplication(Project)` | 导出含 application 配置的 kzb |
 | `RestartPreview()` | **刷新 Preview**（重启 Preview 进程；截图前必须先调它，见 kanzi-refresh） |
-| `SelectProjectItems(ProjectItem)` / `SelectProjectItems(string 路径)` | **刷新工程树**：选中工程项（传 @obj 引用或 `/Screens/...` 路径），工程树滚动定位并刷新显示。**所有创建之后必须调它**（见 kanzi-refresh + index 铁律） |
+| `SelectProjectItems(ProjectItem)` / `SelectProjectItems(string 路径)` | **刷新工程树**：选中工程项（传 @obj 引用或 `/Screens/...` 路径），工程树滚动定位并刷新显示。**2026-12-28 新规则：新建后默认不需要调用**（Studio 自动更新），仅确认未更新时用（见 kanzi-refresh + index 铁律 8） |
 | `StartPreview(Project, bool, bool)` / `StopPreview()` | Preview 启停 |
 
 > 🔁 **刷新工程树 / 刷新 Preview 的完整用法见 `kanzi-refresh` skill**（拿 Commands → SelectProjectItems / RestartPreview 三步）。

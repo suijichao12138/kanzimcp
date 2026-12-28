@@ -2,6 +2,13 @@
 name: kanzi-binding
 description: Kanzi Studio 动态数据绑定创建与表达式语法。CreateBinding 的 Property/枚举/Code 参数、完整流程、查询、删除、常见错误、绑定表达式完整语法（运算符/函数/注释）。v4 参数标识符见 kanzi-studio-mcp。
 ---
+## 🔍 知识库优先（2026-12-28 老隋定稿）
+
+> 执行本 skill 前，**先调 `query_knowledge` 检索相关知识**（9001 网关 `/kanzi_knowledge_mcp`，BGE-M3 中英双语）：
+> - **命中且适用于当前版本** → 按知识库内容执行（注意版本：官方文档是 4.1.x 工具名，3.9.x 插件模式须先查 `tool-mapping-3.9-vs-4.1` 映射表翻译成 `kz_*` 再执行；zh/ 插件文档按对应插件版本理解）。
+> - **未命中/不完整** → 按本 skill 步骤执行（skill 是 3.9.x 插件模式的完整任务单元）。
+> 检索关键词用任务主题（如"创建按钮" / "动画关键帧" / "binding"）。
+
 
 # Kanzi 数据绑定
 
@@ -11,9 +18,10 @@ description: Kanzi Studio 动态数据绑定创建与表达式语法。CreateBin
 
 **MCP (Model Context Protocol)** 通过 WebSocket JSON-RPC 调用 Kanzi Studio 插件。
 
-### 接入（本机中继桥）
+### 接入（HTTP MCP）
 
-客户端 `kanzi-mcp-client.mjs`（workspace 根目录）：中继 `ws://<中继IP>:58080`，channel `openclaw-main`，调用 `node kanzi-mcp-client.mjs '<tools/call 参数 JSON>'`。返回 `ref_id = @objN` 自动进缓存；Studio 重启后（**仅人工操作，助手绝不重启 Studio**）编号失效须重新枚举。
+> ⚠️ **地址规则**：若环境已配置好相关 MCP（如 nlp_worker config.yaml 的 `mcp_servers` 或部署机已建网关），**必须使用已配置的 MCP 地址**；`<kz_mcp_http机IP>` 仅为通用占位符（未配置时的示例写法）。
+通过 HTTP 端点 `POST http://<kz_mcp_http机IP>:9001/mcp`（Header `X-Kanzi-User: <用户名>`，JSON-RPC `tools/call`）连接 Kanzi Studio 插件。返回 `ref_id = @objN` 自动进缓存；Studio 重启后（**仅人工操作，助手绝不重启 Studio**）编号失效须重新枚举。
 
 ### 基本请求格式
 
@@ -104,6 +112,19 @@ CreateBinding(Property property, AnimationTargetPropertyAttributeEnum attribute,
 > 建议直接用 `@enum:WHOLE_PROPERTY` / `@enum:SCALE_X` 等符号名，**避免手写数字出错**。
 > 官方文档：`kanzi-studio-plugin-api` → `AnimationTargetPropertyAttributeEnum`（a00260 页）。
 > ⚠️ 注意：这是**插件侧**枚举（CreateBinding 用），和运行时 API 的 `PropertyField` 枚举数值**不同**（运行时 Whole=0/TranslationX=1…），别混。
+
+### 🔍 创建前查重（幂等，2026-10-26 加，协议铁律第17条）
+
+> 子会话可能被重派重试，**不假设本次任务全新**。创建绑定前先查目标节点已有绑定，**已存在则跳过创建**，回报注明「N 个已存在跳过」。
+
+```python
+# 查目标节点已有绑定列表（详见下方「查询绑定」）：
+mcp({"jsonrpc":"2.0","id":"1","method":"tools/call","params":{"name":"kz_invoke","arguments":{"target":"/Screens/.../text","method":"get_Bindings"}}})
+# → 返回绑定列表；逐个 get_Property 看绑定的目标属性名/路径，
+# 与本次要创建的绑定（目标属性+表达式）比对：
+#   相同 → 已存在，跳过创建（记入「已存在跳过」）；
+#   不同 → 才创建。
+```
 
 ## 完整流程
 
@@ -212,7 +233,7 @@ mcp({"jsonrpc":"2.0","id":"1","method":"tools/call","params":{"name":"kz_invoke"
 
 **通用字段**：非颜色/变换属性用 `N` 或 `VectorN`（N=X/Y/Z/W）。
 
-### 🌟 绑定路径写法总表（2026-10-20 老隋要求整理，覆盖全部节点引用方式）
+### 🌟 绑定路径写法总表（覆盖全部节点引用方式）
 
 > 绑定表达式里的路径写法，按「相对当前节点的位置」分 7 类。**推荐带 `@`**（校验路径/跟随移动/限同 prefab），示例均用带 @ 写法。
 
@@ -232,6 +253,7 @@ mcp({"jsonrpc":"2.0","id":"1","method":"tools/call","params":{"name":"kz_invoke"
 - 别名 `#`：给节点建 Alias 后用 `{#别名/属性}`，节点移动不失效（跨层/易移动节点推荐）。
 - **优先带 `@`**：`@` 让 Studio 校验路径（无效立即报错）、跟随节点移动自动更新、限同 prefab。不带 `@`（如 `{./...}`、`{../...}`）只在运行期失效、不跟随移动、可跨 prefab。
 - ⚠️ 路径分隔符是 `/`；`.` 只用于花括号外的属性字段（如 `{@./Node2D.RenderTransformation}.x`）。`{@./Info/warning.value}` ❌（warning.value 的点是字段，路径段必须斜杠）。
+- **绑定不跨模板** 模板内的绑定只在模板内进行路径关系查找绑定，如果需求里有同名的节点也需要理解清楚是同一个模板内的节点路径关系绑定，绝对不能跨模板进行路径查找绑定。只有使用别名时是例外，可以直接取得别名指向节点的属性值。
 
 ### ⚠️ 常见错误：兄弟节点误用 `./`
 

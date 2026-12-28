@@ -2,6 +2,13 @@
 name: kanzi-shader
 description: Kanzi Studio Shader 操作 skill（给 nlp/Copilot 用）—— 通过 MCP 在 Kanzi Studio 里定位/修改/创建 MaterialType 的 shader、属性到 uniform 的绑定、Material/MaterialBrush 三层关联、验证与保存。触发场景：写/改 Kanzi 材质 shader、让材质属性驱动 shader、排查 shader 不生效。GLSL 怎么写由 Copilot 自行决定，本 skill 只给操作流程与关键点；完整语法表用 kanzidocmcp 查官方文档（见参考章节）。
 ---
+## 🔍 知识库优先（2026-12-28 老隋定稿）
+
+> 执行本 skill 前，**先调 `query_knowledge` 检索相关知识**（9001 网关 `/kanzi_knowledge_mcp`，BGE-M3 中英双语）：
+> - **命中且适用于当前版本** → 按知识库内容执行（注意版本：官方文档是 4.1.x 工具名，3.9.x 插件模式须先查 `tool-mapping-3.9-vs-4.1` 映射表翻译成 `kz_*` 再执行；zh/ 插件文档按对应插件版本理解）。
+> - **未命中/不完整** → 按本 skill 步骤执行（skill 是 3.9.x 插件模式的完整任务单元）。
+> 检索关键词用任务主题（如"创建按钮" / "动画关键帧" / "binding"）。
+
 
 # Kanzi Shader 操作（MCP，给 nlp 用）
 

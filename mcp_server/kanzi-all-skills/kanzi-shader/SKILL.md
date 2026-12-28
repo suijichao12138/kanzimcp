@@ -2,6 +2,13 @@
 name: kanzi-shader
 description: Kanzi Studio Shader 操作 skill（给 nlp/Copilot 用）—— 通过 MCP 在 Kanzi Studio 里定位/修改/创建 MaterialType 的 shader、属性到 uniform 的绑定、Material/MaterialBrush 三层关联、验证与保存。触发场景：写/改 Kanzi 材质 shader、让材质属性驱动 shader、排查 shader 不生效。GLSL 怎么写由 Copilot 自行决定，本 skill 只给操作流程与关键点；完整语法表用 kanzidocmcp 查官方文档（见参考章节）。
 ---
+## 🔍 知识库优先（2026-12-28 老隋定稿）
+
+> 执行本 skill 前，**先调 `query_knowledge` 检索相关知识**（9001 网关 `/kanzi_knowledge_mcp`，BGE-M3 中英双语）：
+> - **命中且适用于当前版本** → 按知识库内容执行（注意版本：官方文档是 4.1.x 工具名，3.9.x 插件模式须先查 `tool-mapping-3.9-vs-4.1` 映射表翻译成 `kz_*` 再执行；zh/ 插件文档按对应插件版本理解）。
+> - **未命中/不完整** → 按本 skill 步骤执行（skill 是 3.9.x 插件模式的完整任务单元）。
+> 检索关键词用任务主题（如"创建按钮" / "动画关键帧" / "binding"）。
+
 
 # Kanzi Shader 操作（MCP，给 nlp 用）
 
@@ -13,9 +20,11 @@ description: Kanzi Studio Shader 操作 skill（给 nlp/Copilot 用）—— 通
 
 ## 0. 前置：接入 + 定位库
 
+> ⚠️ **地址规则**：若环境已配置好相关 MCP（如 nlp_worker config.yaml 的 `mcp_servers` 或部署机已建网关），**必须使用已配置的 MCP 地址**；`<kz_mcp_http机IP>` 仅为通用占位符（未配置时的示例写法）。
+
 ```bash
-# 中继桥连接（本 skill 实测走这条）
-ws://<中继IP>:58080，通道 <用户名>，用 client.mjs 调 kz_invoke
+# HTTP MCP 连接
+POST http://<kz_mcp_http机IP>:9001/mcp（Header X-Kanzi-User: <用户名>），JSON-RPC tools/call 调 kz_invoke
 
 # 定位三个库
 kz_invoke target=@project method=get_Children          # → Material Types 库 @objMT
@@ -24,6 +33,17 @@ kz_invoke target=@project method=get_BrushLibrary      # → Brushes 库 @objBru
 ```
 
 > ⚠️ `@objN` 引用每次重连都会重新编号，**必须先枚举定位**，勿硬编码。⚠️ **助手绝不重启 Studio**（会造成未保存内容丢失且断连）。
+
+### 🔍 创建前查重（幂等，2026-10-26 加，协议铁律第17条）
+
+> 子会话可能被重派重试，**不假设本次任务全新**。新建 MaterialType 前先查 Material Types 库是否已存在同名类型，**已存在则跳过创建**，回报注明「N 个已存在跳过」。
+
+```bash
+# 枚举 Material Types 库（@project.get_Children() 里 name=="Material Types"）的 get_Children，比对名称：
+kz_invoke target=<Material Types 库 ref> method=get_Children
+# → 本次要创建的 MaterialType 名已存在 → 跳过创建；不存在 → 才创建
+# 只修改已有 MaterialType 的 shader 时不查重（目标是改内容不是新建），但改前必须先读当前内容
+```
 
 ---
 

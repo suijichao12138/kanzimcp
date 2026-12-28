@@ -2,6 +2,13 @@
 name: kanzi-node-create
 description: Kanzi 节点创建：kz_create_node 创建 EmptyNode2D/TextBlock2D/插件节点/九宫格，Prefabs 模板库下创建，删除节点。布局节点见 kanzi-layout。不含属性设置（见 kanzi-prop-set）。
 ---
+## 🔍 知识库优先（2026-12-28 老隋定稿）
+
+> 执行本 skill 前，**先调 `query_knowledge` 检索相关知识**（9001 网关 `/kanzi_knowledge_mcp`，BGE-M3 中英双语）：
+> - **命中且适用于当前版本** → 按知识库内容执行（注意版本：官方文档是 4.1.x 工具名，3.9.x 插件模式须先查 `tool-mapping-3.9-vs-4.1` 映射表翻译成 `kz_*` 再执行；zh/ 插件文档按对应插件版本理解）。
+> - **未命中/不完整** → 按本 skill 步骤执行（skill 是 3.9.x 插件模式的完整任务单元）。
+> 检索关键词用任务主题（如"创建按钮" / "动画关键帧" / "binding"）。
+
 
 ## 🚫 命名铁律（创建前必读）
 
@@ -9,6 +16,20 @@ description: Kanzi 节点创建：kz_create_node 创建 EmptyNode2D/TextBlock2D/
 > **允许中文，推荐英文**（中文名可用，但英文更稳妥，避免跨工具编码问题）。
 > 不要以数字开头（部分 API 限制）。
 > 错误：`text/header` `bg.1` `a|b` `C:\temp` `new node`；正确：`text_header` `bg_1` `标题文本` `header-text`。
+
+### 🔍 创建前查重（幂等，2026-10-26 加，协议铁律第17条）
+
+> 子会话可能被重派重试，**不假设本次任务全新**。创建节点前先查父节点下是否已存在同名节点，**已存在则跳过创建**，回报注明「N 个已存在跳过」。
+
+```python
+# 枚举父节点子项，比对名称（同名即已存在）：
+mcp({"jsonrpc":"2.0","id":"1","method":"tools/call","params":{"name":"kz_invoke","arguments":{"target":"<父节点路径>","method":"get_Children","args":[]}}})
+# → 逐个看返回项 name：
+#   本次要创建的节点名已在列表 → 跳过创建（记入「已存在跳过」）；
+#   不在 → 才创建。
+```
+
+> ⚠️ 查父节点时用路径（如 `/Screens/Screen/RootPage`）或已枚举到的父 ref；切换工程后先重新枚举。
 
 ## 创建节点
 
@@ -31,9 +52,9 @@ mcp({"jsonrpc":"2.0","id":"2","method":"tools/call","params":{"name":"kz_create_
 | EmptyNode2D | 空容器节点 |
 | TextBlock2D | 文本块（支持 FontFamily、StateManager 等属性） |
 | Node2DPrefabPlaceholder | **Prefab 占位符节点**（引用模板，如 gear/POP） |
-| PluginTextscroll | **插件注册的滚动文本节点**（老隋需求，见下方专节） |
+| PluginTextscroll | **插件注册的滚动文本节点**（见下方专节） |
 
-### 🌟 在 Prefabs 模板库下创建节点（2026-08-17 实测打通，老隋逐次确认）
+### 🌟 在 Prefabs 模板库下创建节点（2026-08-17 实测打通）
 
 > **背景**：`/Prefabs/...`（模板库）里也能建节点，但**父路径必须写到真实 UI 节点那一层，不能停在「模板条目」上**——否则创建的节点在 API 层「成功」、UI 工程树里却**不可见（幽灵节点）**。
 
@@ -80,12 +101,12 @@ mcp kz_create_node parent=/Prefabs type=EmptyNode2D name=xxx
 1. **建节点父路径必须写到「真实 UI 节点」层级**（`/Screens/...` 的真实节点、或 `/Prefabs/<模板名>/<模板内部根>`）。
 2. **停在模板条目**（`/Prefabs/<模板名>`）会建出**幽灵节点**：API 层 `get_Children` 能枚举到、路径能解析，但 **UI 工程树里看不到、同名可再建**。
 3. 嵌套建节点父路径要写**完整层级**，不能漏中间的模板内部根那层。
-4. 判断是否真建成功：**以 Kanzi UI 工程树为准**（或让老隋在 UI 确认），别只看 API 枚举返回值。
+4. 判断是否真建成功：**以 Kanzi UI 工程树为准**（或让用户在 UI 确认），别只看 API 枚举返回值。
 5. `kz_create_node` 本身在 `/Screens/...` 和 `/Prefabs/...` 都能真实建节点；`kz_create_node` 无需区分工程激活与否（多工程 select 到哪个工程就操作哪个）。
 
 ### 🌟 创建插件节点类型（PluginXxx，2026-08-08 实测打通）
 
-> **背景**：老隋要求"创建 `plugin_textscroll` 类型的节点"。直接传 `plugin_textscroll` 会失败（`不支持的节点类型或方法`）。**正确类型名是 `PluginTextscroll`** —— 插件在工程里注册的节点类型名是 `Plugin` + 名字（无点、无 2D 后缀），不是下划线的 `plugin_xxx`。
+> **背景**：要求"创建 `plugin_textscroll` 类型的节点"。直接传 `plugin_textscroll` 会失败（`不支持的节点类型或方法`）。**正确类型名是 `PluginTextscroll`** —— 插件在工程里注册的节点类型名是 `Plugin` + 名字（无点、无 2D 后缀），不是下划线的 `plugin_xxx`。
 
 #### ⚠️ 找插件节点类型的正确方法（关键！）
 

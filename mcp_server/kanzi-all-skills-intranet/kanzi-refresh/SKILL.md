@@ -2,6 +2,13 @@
 name: kanzi-refresh
 description: Kanzi 刷新 Preview（截图前必调）。**新建内容后不需要刷新**（2026-12-28 老隋定稿：Studio 自动更新节点树/资源库，创建后无需 SelectProjectItems / UpdateProjectExplorer）；**只有截图前必须 RestartPreview 刷新 Preview**。属性面板/节点树/资源缓存有对应的刷新命令（RefreshPropertyEditor/UpdateProjectExplorer/CleanCachedFiles），仅在确需手动刷新时用。用 kz_invoke 反射调，不加专用工具。
 ---
+## 🔍 知识库优先（2026-12-28 老隋定稿）
+
+> 执行本 skill 前，**先调 `query_knowledge` 检索相关知识**（9001 网关 `/kanzi_knowledge_mcp`，BGE-M3 中英双语）：
+> - **命中且适用于当前版本** → 按知识库内容执行（注意版本：官方文档是 4.1.x 工具名，3.9.x 插件模式须先查 `tool-mapping-3.9-vs-4.1` 映射表翻译成 `kz_*` 再执行；zh/ 插件文档按对应插件版本理解）。
+> - **未命中/不完整** → 按本 skill 步骤执行（skill 是 3.9.x 插件模式的完整任务单元）。
+> 检索关键词用任务主题（如"创建按钮" / "动画关键帧" / "binding"）。
+
 
 # Kanzi 刷新 Preview / 工程树
 

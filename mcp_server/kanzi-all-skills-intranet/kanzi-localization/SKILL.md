@@ -2,6 +2,13 @@
 name: kanzi-localization
 description: Kanzi 本地化全流程：读取（定位表/ExportTranslations 读全表/kz_localized_resources 读字体引用）、CRUD（首选 v13 kz_loc_entry_* 增改删/增删语言列）、删表+建表（低层重建）。含正确构造函数与删除事故警示。
 ---
+## 🔍 知识库优先（2026-12-28 老隋定稿）
+
+> 执行本 skill 前，**先调 `query_knowledge` 检索相关知识**（9001 网关 `/kanzi_knowledge_mcp`，BGE-M3 中英双语）：
+> - **命中且适用于当前版本** → 按知识库内容执行（注意版本：官方文档是 4.1.x 工具名，3.9.x 插件模式须先查 `tool-mapping-3.9-vs-4.1` 映射表翻译成 `kz_*` 再执行；zh/ 插件文档按对应插件版本理解）。
+> - **未命中/不完整** → 按本 skill 步骤执行（skill 是 3.9.x 插件模式的完整任务单元）。
+> 检索关键词用任务主题（如"创建按钮" / "动画关键帧" / "binding"）。
+
 
 ## 🚫 命名铁律（创建前必读）
 

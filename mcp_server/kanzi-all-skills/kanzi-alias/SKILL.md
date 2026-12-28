@@ -2,12 +2,30 @@
 name: kanzi-alias
 description: Kanzi 创建节点别名 Alias：ResourceDictionary.CreateNodeAliasEntry 对象重载，遍历拿节点引用，验证 NodeReferenceBase。
 ---
+## 🔍 知识库优先（2026-12-28 老隋定稿）
+
+> 执行本 skill 前，**先调 `query_knowledge` 检索相关知识**（9001 网关 `/kanzi_knowledge_mcp`，BGE-M3 中英双语）：
+> - **命中且适用于当前版本** → 按知识库内容执行（注意版本：官方文档是 4.1.x 工具名，3.9.x 插件模式须先查 `tool-mapping-3.9-vs-4.1` 映射表翻译成 `kz_*` 再执行；zh/ 插件文档按对应插件版本理解）。
+> - **未命中/不完整** → 按本 skill 步骤执行（skill 是 3.9.x 插件模式的完整任务单元）。
+> 检索关键词用任务主题（如"创建按钮" / "动画关键帧" / "binding"）。
+
 ## 🚫 命名铁律（创建前必读）
 
 > 创建任何东西（节点/资源/动画/别名/条目）时，**名字禁止特殊字符**：`\` `/` `|` `.` `:` `*` `?` `"` `'` `<` `>` 空格。
 > **允许中文，推荐英文**（中文名可用，但英文更稳妥，避免跨工具编码问题）。
 > 不要以数字开头（部分 API 限制）。
 > 错误：`text/header` `bg.1` `a|b` `C:\temp` `new node`；正确：`text_header` `bg_1` `标题文本` `header-text`。
+
+### 🔍 创建前查重（幂等，2026-10-26 加，协议铁律第17条）
+
+> 子会话可能被重派重试，**不假设本次任务全新**。创建别名前先查目标资源字典里是否已有同别名，**已存在则跳过创建**，回报注明「N 个已存在跳过」。
+
+```python
+# 取目标节点资源字典，枚举已有别名（NodeReference）：
+mcp kz_invoke target=<Screen> method=get_ResourceDictionary
+mcp kz_invoke target=<RD ref> method=get_NodeReferences
+# → 逐个比对别名，本次要创建的别名已存在 → 跳过创建（记入「已存在跳过」）
+```
 
 ## 🌟 创建别名 Alias（2026-10-13 实测打通）
 
@@ -16,7 +34,7 @@ description: Kanzi 创建节点别名 Alias：ResourceDictionary.CreateNodeAlias
 > 用途：绑定表达式 `{#别名/属性}`、引擎 API `lookupNode("#别名")`、Action 的 Target Item。
 >
 > **底层 API（Studio 插件 API，kanzidocmcp 文档确认）**：
-> - `ResourceDictionary.CreateNodeAliasEntry(string resourceID, Node node)` —— **对象重载（推荐，2026-10-14 老隋确认正确）**
+> - `ResourceDictionary.CreateNodeAliasEntry(string resourceID, Node node)` —— **对象重载（推荐，2026-10-14）**
 > - `ResourceDictionary.CreateNodeAliasEntry(string resourceID, string relativePath)` —— 字符串重载（❌ 不可靠，建的是虚别名）
 > - `ResourceDictionary.DeleteEntry(string resourceID)` —— 删除别名
 > - `ResourceDictionary.NodeReferences` —— 枚举所有别名 `[key, 指向]`

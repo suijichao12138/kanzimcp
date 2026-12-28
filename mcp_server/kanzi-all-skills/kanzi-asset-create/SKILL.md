@@ -2,6 +2,13 @@
 name: kanzi-asset-create
 description: Kanzi 创建素材：颜色笔刷（Color Brush）、纹理（Texture/SingleTexture）、字体（FontFamily）。含完整类型名、@color:/@list: 前缀、关键坑。创建 Resource 资源条目见 kanzi-resource-create；设置引用见 kanzi-resource-set。
 ---
+## 🔍 知识库优先（2026-12-28 老隋定稿）
+
+> 执行本 skill 前，**先调 `query_knowledge` 检索相关知识**（9001 网关 `/kanzi_knowledge_mcp`，BGE-M3 中英双语）：
+> - **命中且适用于当前版本** → 按知识库内容执行（注意版本：官方文档是 4.1.x 工具名，3.9.x 插件模式须先查 `tool-mapping-3.9-vs-4.1` 映射表翻译成 `kz_*` 再执行；zh/ 插件文档按对应插件版本理解）。
+> - **未命中/不完整** → 按本 skill 步骤执行（skill 是 3.9.x 插件模式的完整任务单元）。
+> 检索关键词用任务主题（如"创建按钮" / "动画关键帧" / "binding"）。
+
 
 ## 🚫 命名铁律（创建前必读）
 
@@ -14,6 +21,20 @@ description: Kanzi 创建素材：颜色笔刷（Color Brush）、纹理（Textu
 
 > 素材 = 在工程 Brushes / Textures / Font Families 库里创建的独立对象：**颜色刷、纹理、字体**。
 > 它们不是 Resource 条目（Resource 条目 = ResourceDictionary 里的条目，见 kanzi-resource-create）。
+
+### 🔍 创建前查重（幂等，2026-10-26 加，协议铁律第17条）
+
+> 子会话可能被重派重试，**不假设本次任务全新**。创建素材前先查对应库是否已存在同名对象，**已存在则跳过创建**，回报注明「N 个已存在跳过」。注意 `GenerateUniqueChildName` 会**自动加 `_1/_2` 后缀造新名**，不能用它来规避查重。
+
+```python
+# Brushes 库：get_BrushLibrary → get_Children，比对颜色刷名
+mcp kz_invoke target=@project method=get_BrushLibrary
+mcp kz_invoke target=<Brushes ref> method=get_Children
+# → 本次要创建的颜色刷名已存在 → 跳过
+
+# Textures 库：@project.get_Children() 里 name=="Textures" → get_Children（含子库），比对纹理名
+# Font Families 库：@project.get_Children() 里 name=="Font Families" → get_Children，比对字体名
+```
 
 ## 一、创建颜色笔刷（Color Brush）
 
@@ -91,9 +112,15 @@ mcp kz_invoke target=<命令执行器ref> method=SaveProject args=["@project"]  
 
 > 创建一个 `SingleTexture`（纹理）并绑定图片文件。纹理是图片在工程 Textures 库里的项（实例是 `SingleTexturePluginWrapper`）。
 
-### ⚠️🌟 最关键的坑：泛型 T 必须用**完整类型名**
+### ⚠️🌟 最关键的坑：没有明确说明时纹理路径必须与图片路径相同，名称也必须相同**不带后缀**
 
-老隋给的是 `CreateProjectItem<SingleTexture>(name, textureLibrary)`。MCP 里泛型 T 用 `@type:` 前缀，**必须是完整类型名**：
+**创建纹理（SingleTexture）时，若需求/约束没明确指定纹理路径，遵循默认规则**：
+- **纹理路径 = 源图片路径**：纹理创建到与图片相同的 Textures 库位置（如图片在 `Textures/adas/`，纹理也建在 `Textures/adas/`）；
+- **纹理名称 = 图片文件名（不带后缀）**：源图片 `green_sig_num.png` → 纹理名 `green_sig_num`（去 `.png`/`.jpg` 等扩展名）；
+- **含义**：这样设置图片引用时（`Image2D.Image` / 九宫格），用纹理路径 `Textures/adas/green_sig_num` 直接命中，不用额外改名/换路径。
+- 需求明确指定了纹理名/位置时，按需求来，不受此默认约束。
+
+**泛型 T 必须用完整类型名**：推荐用 `CreateProjectItem<SingleTexture>(name, textureLibrary)`。MCP 里泛型 T 用 `@type:` 前缀，**必须是完整类型名**：
 
 | 写法 | 结果 |
 |---|---|
@@ -181,7 +208,7 @@ mcp kz_invoke target=<新纹理ref> method=Set args=["TextureImage", "<图片ref
 # 4. 读回验证：<新纹理ref>.get_Item("TextureImage") → <图片ref>
 # 5. 保存：@studio.get_Commands() → SaveProject("@project")
 ```
-> **重名规则**（老隋强调）：同一文件夹下不能有同名纹理；重名报 `A child with the name "xxx" already exists`。不同文件夹重名不冲突。创建前可用 `GenerateUniqueChildName(name)` 拿唯一名。
+> **重名规则**：同一文件夹下不能有同名纹理；重名报 `A child with the name "xxx" already exists`。不同文件夹重名不冲突。创建前可用 `GenerateUniqueChildName(name)` 拿唯一名。
 
 ## 三、创建字体（Font Family）
 

@@ -2,6 +2,13 @@
 name: kanzi-state-manager
 description: Kanzi Studio 状态机创建/配置。StateManager、StateGroup、State、StateObject 的完整生命周期。控制属性（ControllerProperty）的设置。状态过渡见 StateTransition 章节。
 ---
+## 🔍 知识库优先（2026-12-28 老隋定稿）
+
+> 执行本 skill 前，**先调 `query_knowledge` 检索相关知识**（9001 网关 `/kanzi_knowledge_mcp`，BGE-M3 中英双语）：
+> - **命中且适用于当前版本** → 按知识库内容执行（注意版本：官方文档是 4.1.x 工具名，3.9.x 插件模式须先查 `tool-mapping-3.9-vs-4.1` 映射表翻译成 `kz_*` 再执行；zh/ 插件文档按对应插件版本理解）。
+> - **未命中/不完整** → 按本 skill 步骤执行（skill 是 3.9.x 插件模式的完整任务单元）。
+> 检索关键词用任务主题（如"创建按钮" / "动画关键帧" / "binding"）。
+
 
 ## 🚫 命名铁律（创建前必读）
 
@@ -111,12 +118,23 @@ sm_ref = "@obj" + re.search(r'@obj(\d+)', r["result"]["content"][0]["text"]).gro
 r = mcp({"jsonrpc":"2.0","id":"3","method":"tools/call","params":{"name":"kz_invoke","arguments":{"target":"@project","method":"CreateProjectItem","args":["@type:StateGroup","V4TestGroup","@obj:"+sm_ref[4:]]}}})
 sg_ref = "@obj" + re.search(r'@obj(\d+)', r["result"]["content"][0]["text"]).group(1)
 
+# 3.5 【必做，不可省略】设置 StateGroup 控制属性引用（ControllerProperty）！
+#     不设置 = StateGroup 没有控制属性，状态机永远无法根据属性值切状态！
+#     <目标属性PropertyType ref> 必须是【需求指定的自定义属性】（如 warning.value / warning.level）
+#     的 PropertyType 对象 ref —— 从工程属性库枚举定位，见下方「控制属性设置」章节。
+#     ⚠️ 严禁照抄本示例或文档示例里的演示属性（如 offset / FontStyleConcept.Size）！
+mcp kz_invoke target=<sg_ref> method=set_Item args=["StateGroupControllerPropertyTypeReference", "<需求指定的PropertyType ref>"]
+
 # 4. 创建 State（parent=SG）
 mcp({"jsonrpc":"2.0","id":"4","method":"tools/call","params":{"name":"kz_invoke","arguments":{"target":"@project","method":"CreateProjectItem","args":["@type:State","V4TestState","@obj:"+sg_ref[4:]]}}})
 
 # 5. 【同一 batch 内】批量设置 state / stateobject（含但不限于：
 #    State 控制属性值、StateObject 的 TargetObjectPath/文本内容）
-mcp kz_invoke target=<State ref> method=set_Item args=["StateControllerPropertyValue", "@int:0"]
+# 5a. State 控制属性值【必做，不可省略】—— 不设控制值的 State 永远不会被激活！
+#     自定义属性先 AddProperty 再 set_Item，属性名 = 需求指定的控制属性（如 warning.value）：
+mcp kz_invoke target=<State ref> method=AddProperty args=["warning.value"]
+mcp kz_invoke target=<State ref> method=set_Item args=["warning.value", "@int:0"]
+# 5b. StateObject 的 TargetObjectPath / 属性内容
 mcp kz_invoke target=<State ref> method=CreateProjectItem args=["@type:StateObject","V4TestSO","@obj:<State ref>"]
 mcp kz_invoke target=<StateObject ref> method=set_Item args=["StateObject.TargetObjectPath", "@string:."]
 # 全部创建+设置都在 Begin...Commit 之间
@@ -150,6 +168,12 @@ mcp({"jsonrpc":"2.0","id":"sm","method":"tools/call","params":{"name":"kz_invoke
 
 ### 控制属性设置
 
+> 🚨 **铁律（2026-11-11 实测教训）**：
+> 1. **每个 StateGroup 创建后必须立刻设置控制属性引用**（`StateGroupControllerPropertyTypeReference`），不设 = 状态机无控制属性、整组废掉。
+> 2. **控制属性引用必须指向需求指定的自定义属性**（如 warning.value / warning.level）。**严禁**使用本 skill 或文档示例中的演示属性值（`offset`、`FloatPropertyType`、`FontStyleConcept.Size` 等）——曾发生子会话照抄示例把 warningGroup 控制属性设成 `offset` 的事故。
+> 3. **每个 State 必须设置控制属性值**（AddProperty + set_Item），同组内值必须唯一；漏设 = 该 State 永不激活。
+> 4. 完成后用 `get_Item ["StateGroupControllerPropertyTypeReference"]` 回读验证指向正确。
+
 #### StateGroup 控制属性引用
 
 ```python
@@ -161,7 +185,10 @@ mcp({"jsonrpc":"2.0","id":"1","method":"tools/call","params":{"name":"kz_invoke"
 mcp({"jsonrpc":"2.0","id":"2","method":"tools/call","params":{"name":"kz_invoke","arguments":{"target":"<StateGroup ref>","method":"set_Item","args":["StateGroupControllerPropertyTypeReference", "<目标属性PropertyType ref>"]}}})
 # <目标属性PropertyType ref> = 目标属性的 PropertyType 对象（如 FloatPropertyTypePluginWrapper），
 #           从目标节点 get_Properties 获取（如 FontStyleConcept.Size）
+# ⚠️ 上一行的 FloatPropertyType / FontStyleConcept.Size 只是【类型示例】！
+#    实际必须传需求指定的控制属性（如 warning.value / warning.level）的 PropertyType ref。
 # ✅ v4 实测：set_Item 控制属性引用 + get_Item 回读均成功
+# ✅ 设置后必须回读验证：get_Item ["StateGroupControllerPropertyTypeReference"] 返回的 name 应为需求属性名
 ```
 
 #### State 控制属性值（用 @int: 避免数值歧义）
@@ -205,6 +232,7 @@ StateObject（子 State）通过 TargetObjectPath 指向目标节点。**路径�
 
 > ⚠️ **路径语法要点**：
 > - **必须相对路径，用 `.` 开头**（`.` 当前节点；`./xxx` 子节点）。**不能写成绝对路径**（如 `/Screens/...`）或裸名字（如 `popup`）。
+> - **解析基准是 StateManager 实际挂接的节点**；挂接/拆分/复用组后路径可能失效，必须按下方「挂接基准与多状态机检查清单」回读验证。
 > - **用 `@string:` 前缀**保证是字符串，不被当节点引用解析。
 > - `./popup` 表示「状态机使用节点的 popup 子节点」——当 State 控制的是父节点、但某个 StateObject 要操作它的子节点（如弹窗、文本）时用。
 
@@ -219,9 +247,27 @@ mcp({"jsonrpc":"2.0","id":"2","method":"tools/call","params":{"name":"kz_invoke"
 mcp({"jsonrpc":"2.0","id":"3","method":"tools/call","params":{"name":"kz_invoke","arguments":{"target":"<StateObject ref>","method":"set_Item","args":["TextConcept.Text","@string:KzResourceID:1"]}}})
 ```
 
+##### 🚨 挂接基准与多状态机检查清单（2026-11-13 test 工程报警弹窗事故教训）
+
+> **教训 1：「N 个状态机」= N 个独立 StateManager 资源。**
+> 需求写「创建 warning_level 状态机」「创建 warning 状态机」时，曾被实现成**一个 StateManager 下的两个 StateGroup**，且只挂到根节点 —— 与需求「两个状态机分别应用到 popup / warning 节点」不符。
+> 规则：
+> - 需求说「N 个状态机 / 分别应用到 X、Y 节点」→ 创建 **N 个独立 StateManager 资源**（各自命名、各自挂接），**禁止**合并为一个 StateManager 下的 N 个 StateGroup。
+> - 只有需求明确写「同一状态机下的多个状态组」才允许合并到一个 StateManager。
+> - 完成度核查时必须回读：工程中 StateManager 资源数量 = 需求数量，且每个目标节点的 StateManager 引用各自正确。
+
+> **教训 2：TargetObjectPath 的解析基准 = StateManager 实际挂接的节点。**
+> 拆分前组挂在 warning 根（StateObject 路径 `./popup/bg` 正确）；拆出独立 StateManager 改挂 popup 后，`./popup/bg` 按新基准解析为 popup/popup/bg —— **不存在，状态机静默失效**。
+> 规则（挂接/拆分/复用已有 StateGroup 后必做）：
+> 1. **回读全部 StateObject 的 TargetObjectPath**（逐 State 调 `get_TargetObjectPath`，不要只抽查挂接属性）。
+> 2. 以**当前挂接节点**为基准拼接完整路径，逐一确认目标节点存在（kz_get_node_tree 或节点 get_Name 探测）。
+> 3. 基准变了路径必须重算：`./<挂接节点到目标的相对路径>`（例：挂 popup、控制其子 bg → `./bg`；挂 warning 根、控制其子 popup → `./popup`）。
+> 4. 验证时机：① 首次挂接后；② 挂接节点变更 / 拆分 / 复用已有组之后；③ 回报「挂接通过」**之前** —— 只验证 StateManager 引用和状态数**不足以**判定正确，路径解析必须单独验证。
+> 5. 回报格式必须包含：每个 StateManager 的挂接节点 + 全部 StateObject 路径值（去重集合）+ 按基准的解析结果。
+
 ##### StateObject 设置任意属性（含资源引用型）
 
-> StateObject 除了 TargetObjectPath 外，还可以给目标节点设置任意属性（文本/属性值/图片等），与普通节点 `set_Item` 一致。属性名、值类型与 `kanzi-prop-set` / `kanzi-resource-set` 的规则相同。**本节示例 2026-11-05 实机验证通过**（实机 + cluster_hmi 工程，建临时 SM/SG/State/StateObject + 目标节点实测，读回确认后已清理）。
+> StateObject 除了 TargetObjectPath 外，还可以给目标节点设置任意属性（文本/属性值/图片等），与普通节点 `set_Item` 一致。属性名、值类型与 `kanzi-prop-set` / `kanzi-resource-set` 的规则相同。**本节示例 2026-11-05 实机验证通过**（cluster_hmi 工程，建临时 SM/SG/State/StateObject + 目标节点实测，读回确认后已清理）。
 >
 > ⚠️ **读回验证用实际注册属性名，不是绑定写法（2026-11-09 加）**：设置时写的“绑定写法”（如 `NinePatchImage.TopImage`），`get_Item` 读回验证必须用节点实际注册属性名（如 `NinePatchImage2D.ImageTop`）—— 两者不一致报 `was not found`。映射规则见 `kanzi-prop-set`「读回验证属性名 ≠ 绑定写法」段（NinePatchImage2D 的 9 块图：绑定写法 `NinePatchImage.XxxImage` → 实际注册名 `NinePatchImage2D.ImageXxx`）。
 

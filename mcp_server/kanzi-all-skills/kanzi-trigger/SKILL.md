@@ -2,15 +2,23 @@
 name: kanzi-trigger
 description: Kanzi Studio Triggers（触发器）创建与配置。TriggerNodeComponent 的创建（CreateTrigger）、Trigger 类型枚举、以及 **Action（TriggerActionItem / SetPropertyAction / DispatchMessageAction）和 Condition（TriggerConditionItem）的完整配置**——含判断条件（Operation=EQUALS/DIFFERENT、固定值 FixedPropertyValue、TermBSource=FIXED）、设置属性动作（TargetItem/PropertyType/PropertyValue）、发消息控制动画启停（DispatchMessageAction + AnimationPlayer.Play/Stop）、动画播放参数（RepeatCount=0无限循环、DurationScale倍速）、**StateManager.GoToState 直接跳转状态**（State/StateGroup用裸名字符串）。是配置 OnPropertyChanged/Message 触发器的完整流程。
 ---
+## 🔍 知识库优先（2026-12-28 老隋定稿）
+
+> 执行本 skill 前，**先调 `query_knowledge` 检索相关知识**（9001 网关 `/kanzi_knowledge_mcp`，BGE-M3 中英双语）：
+> - **命中且适用于当前版本** → 按知识库内容执行（注意版本：官方文档是 4.1.x 工具名，3.9.x 插件模式须先查 `tool-mapping-3.9-vs-4.1` 映射表翻译成 `kz_*` 再执行；zh/ 插件文档按对应插件版本理解）。
+> - **未命中/不完整** → 按本 skill 步骤执行（skill 是 3.9.x 插件模式的完整任务单元）。
+> 检索关键词用任务主题（如"创建按钮" / "动画关键帧" / "binding"）。
+
 
 # Kanzi Trigger 创建
 
-## 连接模板（本机中继桥）
+## 连接模板（HTTP MCP）
 
-通过中继 WebSocket 连接 Kanzi Studio 插件。客户端 `kanzi-mcp-client.mjs`（workspace 根目录）。
+通过 HTTP MCP 连接 Kanzi Studio 插件。
 
-- **中继**：`ws://<中继IP>:58080`，channel = `openclaw-main`
-- **调用**：`node kanzi-mcp-client.mjs '<tools/call 参数 JSON>'`，参数格式 `{"name":"kz_invoke","arguments":{"target":"X","method":"Y","args":[...]}}`
+> ⚠️ **地址规则**：若环境已配置好相关 MCP（如 nlp_worker config.yaml 的 `mcp_servers` 或部署机已建网关），**必须使用已配置的 MCP 地址**；`<kz_mcp_http机IP>` 仅为通用占位符（未配置时的示例写法）。
+- **端点**：`POST http://<kz_mcp_http机IP>:9001/mcp`（Header `X-Kanzi-User: <用户名>`）
+- **调用**：JSON-RPC `tools/call`，参数格式 `{"name":"kz_invoke","arguments":{"target":"X","method":"Y","args":[...]}}`
 - 示例中的 `mcp kz_invoke target=X method=Y args=[...]` 即上一条的简写。
 
 ## 核心：创建 Trigger（✅ 已实测全面打通）
@@ -152,11 +160,11 @@ mcp kz_invoke target=@PlayAction method=set_Item args=["AnimationPlayer.PlayMess
 ```
 ⚠️ `set_RoutingTarget` 只接受 `@node:相对路径`（如 `@node:../..`），绝对路径/纯路径/对象引用全失败。但默认值已正确，通常不动。
 
-**名字显示差异（老隋确认）**：脚本创建的 DispatchMessageAction 默认名显示为 `Message.AnimationPlayer.Play/Stop`；Studio 手动创建（Dispatch Message Action → Animation Player → Start/Stop）默认名显示 `Animation Player:Start/Stop`。**底层消息类型完全相同，功能等价，不是建错。**
+**名字显示差异**：脚本创建的 DispatchMessageAction 默认名显示为 `Message.AnimationPlayer.Play/Stop`；Studio 手动创建（Dispatch Message Action → Animation Player → Start/Stop）默认名显示 `Animation Player:Start/Stop`。**底层消息类型完全相同，功能等价，不是建错。**
 
 ### 7b. DispatchMessageAction → StateManager GoToState（直接跳转状态！2026-08-07）
 
-> ⚠️ **要控制状态机切状态，用 GoToState 消息（直接跳转），不是设控制属性/SetPropertyAction！** 老隋确认：正确流程是 **Dispatch Message Action → State Manager → Go To State**。
+> ⚠️ **要控制状态机切状态，用 GoToState 消息（直接跳转），不是设控制属性/SetPropertyAction！** 正确流程是 **Dispatch Message Action → State Manager → Go To State**。
 
 **消息**：`Message.StateManager.GoToState`（MessageTypes 库 `<MessageTypes库ref> get_Items` 里有；还有 GoToNextDefinedState/GoToPreviousDefinedState/EnteredState/LeftState 等）。
 
@@ -262,7 +270,7 @@ actB.set_Item(PropertyValue, "@string:1")
 - ✅ 工程无损：所有测试对象已清理
 - ✅ **OnPropertyChangedTrigger 完整链路打通**：info 下 warning+text 节点、绑定、触发warning.value、双分支 Condition(action 判断EQUALS/DIFFERENT + 固定值) → SetPropertyAction 写 text.text=0/1，全部读回验证通过（2026-08-07）
 - ✅ **DispatchMessageAction 控制动画启停打通**：trigger 追加动作，MessageType=Play/Stop，默认 RoutingTarget 指向节点自身；循环（RepeatCount=0）+3倍速（DurationScale=3）配在 PlayMessageArguments（2026-08-07）
-- ✅ **DispatchMessageAction → StateManager.GoToState 打通（老隋纠正）**：直接跳转状态，State/StateGroup 参数用**裸名字符串**（非 @obj引用）；分支A→warning_0、分支B→warning_2（2026-08-07）
+- ✅ **DispatchMessageAction → StateManager.GoToState 打通**：直接跳转状态，State/StateGroup 参数用**裸名字符串**（非 @obj引用）；分支A→warning_0、分支B→warning_2（2026-08-07）
 
 ## 相关主题
 - 节点/组件创建：kanzi-ui skill

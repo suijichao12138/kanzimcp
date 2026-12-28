@@ -2,6 +2,13 @@
 name: kanzi-localization
 description: Kanzi 本地化全流程：读取（定位表/ExportTranslations 读全表/kz_localized_resources 读字体引用）、CRUD（首选 v13 kz_loc_entry_* 增改删/增删语言列）、删表+建表（低层重建）。含正确构造函数与删除事故警示。
 ---
+## 🔍 知识库优先（2026-12-28 老隋定稿）
+
+> 执行本 skill 前，**先调 `query_knowledge` 检索相关知识**（9001 网关 `/kanzi_knowledge_mcp`，BGE-M3 中英双语）：
+> - **命中且适用于当前版本** → 按知识库内容执行（注意版本：官方文档是 4.1.x 工具名，3.9.x 插件模式须先查 `tool-mapping-3.9-vs-4.1` 映射表翻译成 `kz_*` 再执行；zh/ 插件文档按对应插件版本理解）。
+> - **未命中/不完整** → 按本 skill 步骤执行（skill 是 3.9.x 插件模式的完整任务单元）。
+> 检索关键词用任务主题（如"创建按钮" / "动画关键帧" / "binding"）。
+
 
 ## 🚫 命名铁律（创建前必读）
 
@@ -21,6 +28,7 @@ description: Kanzi 本地化全流程：读取（定位表/ExportTranslations �
 > 2. `Delete()` 在项目项上 = 删除整个项，危险。v13 删单行用 `kz_loc_entry_delete`（底层 Remove(key,true)），**不能用项目项的 Delete 删单行**。
 > 3. 探测删除方法名时，先在**备份/测试工程**上做，别在真实数据上试。
 > 4. 出事第一时间停写操作、检查 Undo/版本控制恢复，并如实报告。
+> 5. 优先使用多行或脚本一次创建，禁止单行逐个添加。脚本内`BeginBatchModification`/`CommitBatchModification`必须成对。
 
 ## 一、定位 Localization Table（底层）
 
@@ -40,7 +48,7 @@ LT="/Localization/Localization Table"
 
 ### 🔍 Localization Table 是否存在判断（2026-11-05 实机验证）
 
-> **操作前必须先判断表是否存在**（协议铁律：不假设任务全新）。实机验证（实机 + cluster_hmi）：
+> **操作前必须先判断表是否存在**（协议铁律：不假设任务全新）。实机验证（cluster_hmi 工程）：
 
 ```python
 # 1) 定位 Localization 库（children 里 name == "Localization"，type = LocaleLibraryPluginWrapper）
@@ -114,7 +122,7 @@ else:
 ### ⭐ 核心读取通道：ExportTranslations()（2026-08-08 实测打通）
 
 **最关键的教训：`Localization Table.get_Children()` 返回空（len=0）是误导——它不代表没数据！**
-**正确的枚举方式是 `ExportTranslations()`**（反编译老隋 ExcelPlugin 里的 MemberRef 引用发现的）。
+**正确的枚举方式是 `ExportTranslations()`**（反编译 ExcelPlugin 里的 MemberRef 引用发现的）。
 
 ```python
 # 1) 枚举所有行 —— 返回 LocalizationTableRow 列表（海量，实测 cluster_hmi = 991 行）
@@ -239,29 +247,41 @@ TBL="/Localization/Localization Table"   # v13 工具 target 都指向它
 > rows 元素结构：`{"resourceName":KEY, "type":"text|font|style|node", "defaultText":"...", "targetRef":"@objN或路径", "translations":{"en":"..","zh-CHS":".."}}`
 > ⚠️ v13 的 `kz_loc_entry_*` 取代了 v8 的 `kz_localization`（get/list/set/rebuild/delete），旧工具已删除。
 
+> ⚠️ **地址规则**：若环境已配置好相关 MCP（如 nlp_worker config.yaml 的 `mcp_servers` 或部署机已建网关），**必须使用已配置的 MCP 地址**；`<kz_mcp_http机IP>` 仅为通用占位符（未配置时的示例写法）。
+
+### 🔍 创建前查重（幂等，2026-10-26 加，协议铁律第17条）
+
+> 子会话可能被重派重试，**不假设本次任务全新**。新增多国语 key 前先查该 key 是否已存在，**已存在则跳过新增**（改用更新），回报注明「N 个已存在跳过」。
+
+```bash
+# 按 key 查（已存在则返回该行，不存在报错/空）：
+HTTP POST http://<kz_mcp_http机IP>:9001/mcp（X-Kanzi-User: <用户名>）→ tools/call {"name":"kz_loc_entry_get","arguments":{"target":"/Localization/Localization Table","key":"<本次要新增的KEY>"}}
+# → 查得到（该 key 已存在）→ 跳过新增；查不到 → 才 kz_loc_entry_add
+```
+
 ### CRUD 实测示例
 ```bash
 # 查
-node kanzi-mcp-client.mjs '{"name":"kz_loc_entry_list","arguments":{"target":"/Localization/Localization Table"}}'
-node kanzi-mcp-client.mjs '{"name":"kz_loc_entry_get","arguments":{"target":"/Localization/Localization Table","key":"ECO"}}'
+HTTP POST http://<kz_mcp_http机IP>:9001/mcp（X-Kanzi-User: <用户名>）→ tools/call {"name":"kz_loc_entry_list","arguments":{"target":"/Localization/Localization Table"}}
+HTTP POST http://<kz_mcp_http机IP>:9001/mcp（X-Kanzi-User: <用户名>）→ tools/call {"name":"kz_loc_entry_get","arguments":{"target":"/Localization/Localization Table","key":"ECO"}}
 
 # 增（add，带 defaultText + 各语言 translations，多行）
-node kanzi-mcp-client.mjs '{"name":"kz_loc_entry_add","arguments":{"target":"/Localization/Localization Table","rows":[{"resourceName":"zz_newkey","type":"text","defaultText":"默认文本","translations":{"en":"hello","zh-CHS":"你好"}}]}}'
+HTTP POST http://<kz_mcp_http机IP>:9001/mcp（X-Kanzi-User: <用户名>）→ tools/call {"name":"kz_loc_entry_add","arguments":{"target":"/Localization/Localization Table","rows":[{"resourceName":"zz_newkey","type":"text","defaultText":"默认文本","translations":{"en":"hello","zh-CHS":"你好"}}]}}
 # → added=True；add 内部用 new ResourceDictionaryEntry(key, new ProjectItemReference(text,TEXT)) + SetOrCreate
 
 # 改（set，改 defaultText + translations，多行）
-node kanzi-mcp-client.mjs '{"name":"kz_loc_entry_set","arguments":{"target":"/Localization/Localization Table","rows":[{"resourceName":"zz_newkey","type":"text","defaultText":"改后的默认文本","translations":{"en":"MODIFIED","zh-CHS":"已改"}}]}}'
+HTTP POST http://<kz_mcp_http机IP>:9001/mcp（X-Kanzi-User: <用户名>）→ tools/call {"name":"kz_loc_entry_set","arguments":{"target":"/Localization/Localization Table","rows":[{"resourceName":"zz_newkey","type":"text","defaultText":"改后的默认文本","translations":{"en":"MODIFIED","zh-CHS":"已改"}}]}}
 # → updated=True；type 保持 text
 
 # 删（delete，多 key）
-node kanzi-mcp-client.mjs '{"name":"kz_loc_entry_delete","arguments":{"target":"/Localization/Localization Table","keys":["zz_newkey"]}}'
+HTTP POST http://<kz_mcp_http机IP>:9001/mcp（X-Kanzi-User: <用户名>）→ tools/call {"name":"kz_loc_entry_delete","arguments":{"target":"/Localization/Localization Table","keys":["zz_newkey"]}}
 
 # 增语言列（add language）
-node kanzi-mcp-client.mjs '{"name":"kz_loc_entry_add_language","arguments":{"target":"/Localization/Localization Table","lang":"de"}}'
+HTTP POST http://<kz_mcp_http机IP>:9001/mcp（X-Kanzi-User: <用户名>）→ tools/call {"name":"kz_loc_entry_add_language","arguments":{"target":"/Localization/Localization Table","lang":"de"}}
 # → success=True；languageCount / translations 出现新语言列
 
 # 删语言列（delete language）
-node kanzi-mcp-client.mjs '{"name":"kz_loc_entry_delete_language","arguments":{"target":"/Localization/Localization Table","lang":"de"}}'
+HTTP POST http://<kz_mcp_http机IP>:9001/mcp（X-Kanzi-User: <用户名>）→ tools/call {"name":"kz_loc_entry_delete_language","arguments":{"target":"/Localization/Localization Table","lang":"de"}}
 # → success=True, found=True；该语言列从 get_Locales 消失；找不到 lang 返回 found=False 且不删任何内容
 ```
 
@@ -296,7 +316,7 @@ node kanzi-mcp-client.mjs '{"name":"kz_loc_entry_delete_language","arguments":{"
 - 完成后 `kz_loc_entry_delete` 清理测试条目
 - ⚠️ `type:"font"` + `targetRef:"/Font Families/..."`（路径）会失败；必须 `@obj` 裸对象引用
 
-**✅ 保留的真实条目（老隋要求新增后不删，2026-08-19）：**
+**✅ 保留的真实条目（新增后不删，2026-08-19）：**
 新增了一个永久字体引用条目并保留在表里：
 ```json
 {"name":"kz_loc_entry_add","arguments":{"target":"<本地化表路径>","rows":[{"resourceName":"ARFontfontFamily","type":"font","targetRef":"<字体裸对象ref>","defaultText":"AR字体"}]}}
@@ -324,7 +344,7 @@ node kanzi-mcp-client.mjs '{"name":"kz_loc_entry_delete_language","arguments":{"
 - 读任意 key 的 translations 出现新语言 `zz_test`（值为空，新语言未填翻译）
 - 返回 `recordRef`（CreateLocaleCommandRecord 对象引用，可继续 kz_invoke）
 
-**语言码规则（老隋要求）：** 语言名称不可重复、必须用缩写（如 `en`/`zh-CHS`/`ar`/`de`）。
+**语言码规则：** 语言名称不可重复、必须用缩写（如 `en`/`zh-CHS`/`ar`/`de`）。
 
 **实现（KzMCPReflectionBridge.AddLanguage，全反射）：**
 1. `ResolveObject(target)` → wrapper → `GetWrappedItemRaw()` 拿内部 LocalizationTable

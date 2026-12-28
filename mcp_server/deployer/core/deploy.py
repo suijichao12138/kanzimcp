@@ -236,6 +236,26 @@ def do_deploy(cfg: dict, paths, tag: str = "", progress=None, do_build: bool = T
     except Exception as e:                                  # noqa: BLE001
         return False, f"同步知识库失败: {e}"
 
+    # ── 7.5.2 同步 skill 源（源码仓库 kanzi-all-skills-intranet → data/skills）──
+    # skill 源在源码 mcp_server/kanzi-all-skills-intranet/（git 管理）；运行实例
+    # data/skills/ 由 http 组件 --skills-dir 读取（/kanzi_skill_mcp 端点）。
+    # 部署时全量同步（覆盖同名 skill，保留 deployer 网页额外上传的 skill）。
+    try:
+        src_skills = paths.src / "mcp_server/kanzi-all-skills-intranet"
+        if src_skills.exists():
+            import shutil as _sh
+            paths.skills.mkdir(parents=True, exist_ok=True)
+            # 覆盖同名 skill，保留网页额外上传的（不删除目标目录）
+            for child in sorted(src_skills.iterdir()):
+                if child.is_dir():
+                    dst_child = paths.skills / child.name
+                    if dst_child.exists():
+                        _sh.rmtree(dst_child, ignore_errors=True)
+                    _sh.copytree(child, dst_child)
+            rep("conf", "skill 已同步 (kanzi-all-skills-intranet → data/skills)", 87)
+    except Exception as e:                                  # noqa: BLE001
+        return False, f"同步 skill 失败: {e}"
+
     # ── 7.5.1 模型就绪检查（BGE-M3 int8 分片 → 合并）──
     # 模型 542MB 超 GitHub 单文件 100MB 限制，不入 git；以 8 片分片形式随仓库分发。
     # 部署后若发现分片存在且 onnx 缺失/不完整 → 自动合并 + sha256 校验。

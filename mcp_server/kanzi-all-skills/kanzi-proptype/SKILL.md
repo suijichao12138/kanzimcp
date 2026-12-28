@@ -2,8 +2,26 @@
 name: kanzi-proptype
 description: Kanzi 创建自定义属性类型（Property Types / DynamicProperty）：AddDynamicPropertyType、属性类型创建与使用。
 ---
+## 🔍 知识库优先（2026-12-28 老隋定稿）
+
+> 执行本 skill 前，**先调 `query_knowledge` 检索相关知识**（9001 网关 `/kanzi_knowledge_mcp`，BGE-M3 中英双语）：
+> - **命中且适用于当前版本** → 按知识库内容执行（注意版本：官方文档是 4.1.x 工具名，3.9.x 插件模式须先查 `tool-mapping-3.9-vs-4.1` 映射表翻译成 `kz_*` 再执行；zh/ 插件文档按对应插件版本理解）。
+> - **未命中/不完整** → 按本 skill 步骤执行（skill 是 3.9.x 插件模式的完整任务单元）。
+> 检索关键词用任务主题（如"创建按钮" / "动画关键帧" / "binding"）。
+
 
 ## 自定义属性类型 — 创建属性（Property Types）
+
+### 🔍 创建前查重（幂等，2026-10-26 加，协议铁律第17条）
+
+> 子会话可能被重派重试，**不假设本次任务全新**。创建属性类型前先查 PropertyTypeLibrary 里是否已存在同名属性类型，**已存在则跳过创建**，回报注明「N 个已存在跳过」。
+
+```python
+# 枚举已有属性类型（名称唯一）：
+mcp({"jsonrpc":"2.0","id":"1","method":"tools/call","params":{"name":"kz_invoke","arguments":{"target":"@project","method":"get_PropertyTypeLibrary","args":[]}}})
+mcp({"jsonrpc":"2.0","id":"2","method":"tools/call","params":{"name":"kz_invoke","arguments":{"target":"<PropertyTypeLibrary ref>","method":"get_ProjectPropertyTypes","args":[]}}})
+# → 比对名称（get_Name），本次要创建的属性名已存在 → 跳过创建（记入「已存在跳过」）
+```
 
 ### 获取属性类型库
 
@@ -55,6 +73,7 @@ mcp({"jsonrpc":"2.0","id":"2","method":"tools/call","params":{"name":"kz_invoke"
 # 用 @dict:k=v,k=v 传 options（v4 实测通过）
 mcp({"jsonrpc":"2.0","id":"3","method":"tools/call","params":{"name":"kz_invoke","arguments":{"target":ptlib,"method":"CreateCustomEnumProperty","args":["mcptest.state", "mcp创建属性测试", "mcptest", "@dict:off=0,on=1,ss=3"]}}})
 # 也兼容直接传 dict: args:["...", "...", "...", {"off":0,"on":1,"ss":3}]
+# 优先使用@dict:一次性创建。
 ```
 
 ### 3a. 枚举属性创建后单键值对增删改（2026-11-03 实测通过）
@@ -125,7 +144,7 @@ mcp({"jsonrpc":"2.0","id":"5","method":"tools/call","params":{"name":"kz_invoke"
 ```
 
 > **要点**：
-> - `kz_get_raw_ref` 是插件已有工具（KzMCPServerClient 实现），**不改代码**；HTTP 网关 `tools/call` 原样转发（不过滤工具名），ws 直连中继同样可用。
+> - `kz_get_raw_ref` 是插件已有工具（KzMCPServerClient 实现），**不改代码**；HTTP 网关 `tools/call` 原样转发（不过滤工具名）。
 > - 三个方法参数：`Add(键, 值)` 新增；`set_Item(键, 新值)` 修改已存在键；`Remove(键)` 删除。
 > - `Add` 遇到已存在键会抛异常（Dictionary 语义），改值用 `set_Item`；`Remove` 删除不存在的键返回 False 不抛错。
 

@@ -124,6 +124,10 @@ copilot:
       操作 Kanzi 前先探测版本（tools/list 看工具集）：
       - 工具集含 kz_invoke/kz_create_node/kz_loc_*（3.9.9 插件模式）：必须严格按照已加载的 skill 执行：先理解 kanzi-skills-index skill 并拿到需要的 skill 通读全文，再严格按其步骤执行，禁止自由发挥、禁止脑补参数。
       - 工具集含 create_node/list_nodes/get_property/create_binding（4.1+ 官方 AI Assistant 模式）：不加载 kanzi-* 操作 skill（它们基于 3.9.9 的 kz_* 工具），直接按 kanzi-main-protocol 的「4.1+ 直发模式」用官方工具集（tools/list 实时为准）执行，禁止混用两套工具名。
+      执行任何 Kanzi 操作前，优先用知识库 MCP（query_knowledge，端点 /kanzi_knowledge_mcp）检索相关知识：
+      - 命中且适用于当前版本 → 按知识库内容执行；未命中才退回 skill（list_skills/get_skill）。
+      - ⚠️ 注意版本：知识库官方文档（_02_task_recipes 等）用 4.1.x 工具名，3.9.x 插件模式须先查 tool-mapping-3.9-vs-4.1 映射表翻译成 kz_* 再执行；zh/ 插件文档按对应插件版本理解。
+      新建内容后不需要刷新工程树（Studio 自动更新）；只有截图前必须先刷新 Preview（Commands.RestartPreview）。
       若回复中需要让旧飞书桥上传文件，请继续使用：
       [FILE]
       path=<文件绝对路径>

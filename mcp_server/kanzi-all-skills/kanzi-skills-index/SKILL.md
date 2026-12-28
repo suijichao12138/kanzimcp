@@ -32,13 +32,25 @@ skill MCP 提供 **3 个工具**（9001 网关 `/kanzi_skill_mcp`）：
 | `list_skills()` | **看有哪些 skill** | 无参数，返回全部 skill 名+用途+大小 |
 | `get_skill(name)` | **拿完整操作步骤** | 传 skill 名（如 `kanzi-node-create`），一次返回全文 |
 
+## 🔍 知识库优先（2026-12-28 老隋定稿，必读）
+
+> **执行任何任务前，先用知识库 MCP（`query_knowledge`）检索相关知识**，命中后优先按知识库内容执行；知识库没命中/不完整才退回 skill。
+
+- 知识库 MCP 工具：`query_knowledge(query, top_k=5)`（9001 网关 `/kanzi_knowledge_mcp`，BGE-M3 中英双语语义检索 + BM25 兜底，覆盖官方 108 篇 + zh/ 插件文档 + 映射表）。
+- **检索顺序**：① `query_knowledge("任务关键词")` → ② 命中且内容适用于当前版本 → 按知识库执行；未命中 → `list_skills()` + `get_skill()`。
+- **⚠️ 注意版本（关键！）**：知识库文档分两类：
+  - **官方 4.1.x 工具名**写的（`_02_task_recipes` 等）：只有 4.1+ 官方模式可直接照做；**3.9.x 插件模式必须先看 `tool-mapping-3.9-vs-4.1` 映射表**，把工具名翻译成 `kz_*` 再执行。
+  - **zh/ 插件文档**（maps/monitor/particles/profilinghelper）：插件用法/配置/API，版本相关（Kanzi Maps 0.5.5 等），按对应插件版本理解。
+  - 先按 kanzi-main-protocol「版本探测」确认当前版本，再决定知识库内容能否直接照做。
+
 **执行任务的标准流程**：
 
-1. **查属性** → `search_property("关键词")`（高频属性也能先在常驻表里找）。
-2. **要操作步骤** → `list_skills()` 找到对应 skill → `get_skill("skill名")` 拿完整步骤照着做。
-3. **禁止**：直接读 `skills/*/SKILL.md` 文件、反复查 docmcp、多次调工具试错。
-4. `search_property` 查不到 → 换更短关键词再试一次，还不行才考虑读全量属性文件对应段落。
-5. **完全按照skill执行**：获取到对应skill后必须通读全文，严格按照skill执行。
+1. **知识库检索** → `query_knowledge("任务关键词")` 命中且适用 → 按知识库执行（注意版本翻译）。
+2. **知识库未命中** → 查属性 `search_property("关键词")`（高频属性也能先在常驻表里找）。
+3. **要操作步骤** → `list_skills()` 找到对应 skill → `get_skill("skill名")` 拿完整步骤照着做。
+4. **禁止**：直接读 `skills/*/SKILL.md` 文件、反复查 docmcp、多次调工具试错。
+5. `search_property` 查不到 → 换更短关键词再试一次，还不行才考虑读全量属性文件对应段落。
+6. **完全按照skill执行**：获取到对应skill后必须通读全文，严格按照skill执行。
 
 ## 📦 插件文档 MCP（kanzi_plugin_doc_mcp，查本地插件文档）
 
@@ -115,7 +127,7 @@ skill MCP 提供 **3 个工具**（9001 网关 `/kanzi_skill_mcp`）：
 | MCP 总入口（参数标识符/target） | `kanzi-studio-mcp` |
 | 保存/导出 kzb | `kanzi-save-export` |
 | 截图 | `kanzi-screenshot` |
-| **刷新工程树 / 刷新 Preview**（创建后必刷/截图前必刷） | `kanzi-refresh` |
+| 刷新 Preview（截图前必刷；新建后不需刷新） | `kanzi-refresh` |
 
 ### 插件文档（kanzi_plugins 本地文档，非 Studio 操作）
 | 任务 | 工具/说明 |
@@ -146,7 +158,7 @@ skill MCP 提供 **3 个工具**（9001 网关 `/kanzi_skill_mcp`）：
 5. **🚫 绝不重启 / 关闭 / 退出 Kanzi Studio！** 这些操作会造成未保存内容丢失、且断连后可能再也连不上。**禁止**：重启 Studio、`CloseProject()`、`CloseSolution()`、`ExitApplication()`、杀 Studio 进程。遇到 Studio 卡死/异常 → 停止当前操作、重新枚举 ref 恢复连接；需要真重启/关闭时交给老隋人工处理，不自己操作。
 6. **🔁 批量操作必须成对**：`BeginBatchModification` 和 `CommitBatchModification` **必须成对出现**（不成对会卡死 Studio）。创建状态机的脚本必须把 state/stateobject 的**创建 + 设置**（含但不限于：State 控制属性值、StateObject 的 TargetObjectPath/文本内容）全部包进同一个 batch。
 7. **🔌 脚本必须单连接执行所有调用**：一个脚本**只建一次连接**（一个 WS client 连接/一个进程），**所有调用复用同一连接**提交。**禁止每次调用都重新连接/新开进程/新开连接**（会造成 @obj ref 缓存失效、batch 事务跨连接错乱、触发 Studio 崩溃）。批量脚本的正确结构：`建连接 → BeginBatchModification → 循环内复用同一连接发 N 次调用 → CommitBatchModification → 关闭连接`。
-8. **🔁 创建后必须刷新工程树 + 截图前必须刷新 Preview！**（2026-10-21 老隋要求）**任何创建操作完成后，必须刷新工程树**，否则新建内容在 Kanzi Studio 里不可见。**适用于所有创建**：新建节点、模板（Prefab）、属性、状态机（StateManager/StateGroup/State/StateObject）、多国语表、纹理、动画、笔刷、资源条目、别名等，**创建之后必须 SelectProjectItems**。截图前必须先 RestartPreview。**完整步骤见 `kanzi-refresh` skill**（拿 Commands → SelectProjectItems / RestartPreview）。
+8. **新建内容后不需要刷新；只有截图前必须刷新 Preview！**（2026-12-28 老隋定稿）**任何创建操作完成后，直接继续下一步**（Studio 自动更新工程树/资源库，无需 SelectProjectItems / UpdateProjectExplorer）。**只有截图之前必须先 RestartPreview 刷新 Preview**（否则截到旧画面）。仅当确认 Studio 界面未更新时才手动刷新（完整步骤见 `kanzi-refresh` skill）。
 
 ## 🚫 命名铁律（所有创建/命名操作通用）
 
