@@ -188,7 +188,7 @@ ws.close()
 | `ExportAllProjectBinaries()` | 导出所有工程的 kzb |
 | `ExportBinaryWithApplication(Project)` | 导出含 application 配置的 kzb |
 | `RestartPreview()` | **刷新 Preview**（重启 Preview 进程；截图前必须先调它，见 kanzi-refresh） |
-| `SelectProjectItems(ProjectItem)` / `SelectProjectItems(string 路径)` | **刷新工程树**：选中工程项（传 @obj 引用或 `/Screens/...` 路径），工程树滚动定位并刷新显示。**所有创建之后必须调它**（见 kanzi-refresh + index 铁律） |
+| `SelectProjectItems(ProjectItem)` / `SelectProjectItems(string 路径)` | **刷新工程树**：选中工程项（传 @obj 引用或 `/Screens/...` 路径），工程树滚动定位并刷新显示。**2026-12-28 新规则：新建后默认不需要调用**（Studio 自动更新），仅确认未更新时用（见 kanzi-refresh + index 铁律 8） |
 | `StartPreview(Project, bool, bool)` / `StopPreview()` | Preview 启停 |
 
 > 🔁 **刷新工程树 / 刷新 Preview 的完整用法见 `kanzi-refresh` skill**（拿 Commands → SelectProjectItems / RestartPreview 三步）。

@@ -1,12 +1,12 @@
 ---
 name: kanzi-refresh
-description: Kanzi 刷新工程树 + 刷新 Preview + 刷新各面板区域。创建任何对象后必须 SelectProjectItems 刷工程树；截图前必须 RestartPreview 刷 Preview；属性面板/节点树/资源缓存有对应的刷新命令（RefreshPropertyEditor/UpdateProjectExplorer/CleanCachedFiles）。用 kz_invoke 反射调，不加专用工具。
+description: Kanzi 刷新 Preview（截图前必调）。**新建内容后不需要刷新**（2026-12-28 老隋定稿：Studio 自动更新节点树/资源库，创建后无需 SelectProjectItems / UpdateProjectExplorer）；**只有截图前必须 RestartPreview 刷新 Preview**。属性面板/节点树/资源缓存有对应的刷新命令（RefreshPropertyEditor/UpdateProjectExplorer/CleanCachedFiles），仅在确需手动刷新时用。用 kz_invoke 反射调，不加专用工具。
 ---
 
-# Kanzi 刷新工程树 / 刷新 Preview
+# Kanzi 刷新 Preview / 工程树
 
-> **规则**：任何创建完成后必须刷新工程树；任何截图前必须刷新 Preview。否则 Studio 里看不到新内容 / 截到旧画面。
-> **原理**：插件无专用刷新工具，但 `@studio.get_Commands()` 返回的 GeneratedCommandInvoker 有这两个方法（2026-10-21 实机验证通过）。
+> **规则（2026-12-28 老隋定稿）**：**新建内容之后不需要刷新** —— Studio 会自动更新工程树/资源库，创建完直接继续下一步即可（不再强制 SelectProjectItems / UpdateProjectExplorer）。**只有截图之前必须刷新 Preview**（RestartPreview），否则截到旧画面。
+> **原理**：插件无专用刷新工具，但 `@studio.get_Commands()` 返回的 GeneratedCommandInvoker 有这些方法（2026-10-21 实机验证通过）。
 
 ## 唯一前置：拿 Commands 对象
 
@@ -16,9 +16,10 @@ description: Kanzi 刷新工程树 + 刷新 Preview + 刷新各面板区域。�
 kz_invoke target=@studio method=get_Commands   # → @objN（GeneratedCommandInvoker）
 ```
 
-## ① 刷新工程树（创建后必调）
+## ① 刷新工程树（**默认不需要，仅在确认未更新时用**）
 
-**触发**：任何创建操作完成后 —— 新建节点、模板（Prefab）、属性、状态机（StateManager/StateGroup/State/StateObject）、多国语表、纹理、动画、笔刷、资源条目、别名等。
+> ⚠️ **2026-12-28 新规则：新建内容后 Studio 会自动更新，不需要手动刷新工程树**。
+> 以下命令仅当**确实发现 Studio 界面未更新**（节点/资源没显示）时才用：
 
 ```python
 # 传路径（最简单，推荐）
@@ -107,11 +108,9 @@ kz_invoke target=@objN method=CanExecute args=["@null"]   # → ✅ 结果: True
 | `get_OpenResourceGridEditor` | 资源网格 | 选中资源字典时可用 |
 | `get_OpenLocalizationTable` | 多国语表 | 选中表时可用 |
 
-## ④ 各 skill 创建资源 → 对应刷新方法（2026-11-24 实测映射）
+## ④ 各 skill 创建资源 → 对应刷新方法（**默认不调用，仅确认未更新时用**）
 
-**原则**：Project Explorer（节点树 + Library 资源库是同一个窗口的两个视图），`UpdateProjectExplorer` 同时覆盖两者；属性/自定义属性类用 `RefreshPropertyEditor`；磁盘资源用 `CleanCachedFiles`。
-
-**通用刷新三步**：`SelectProjectItems` 定位 → `UpdateProjectExplorer` 刷节点树/资源库 → `RefreshPropertyEditor` 刷属性面板。
+> ⚠️ **新规则（2026-12-28）：创建后不需要刷新**。下表仅当 Studio 界面确实未更新时才按对应命令手动刷新：
 
 | Skill | 创建的资源 | 刷新方法 | 说明 |
 |---|---|---|---|

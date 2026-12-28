@@ -130,9 +130,9 @@ print(urllib.request.urlopen(req, timeout=60).read().decode())
 - **白名单热更新**：改 `users.json` 保存即生效，**不需要重启** kz_mcp_http.py。
 - **同用户名多客户端**：copilot 与脚本可各自独立连接并存（relay 多 client 并存 + 按 id 定向回传），不再互踢。
 
-## 一.五、刷新工程树 / 刷新 Preview
+## 一.五、刷新 Preview（截图前必刷）/ 刷新工程树（默认不需要）
 
-> **任何创建完成后必须刷新工程树；任何截图前必须刷新 Preview。** 完整步骤见 **`kanzi-refresh` skill**（拿 `@studio.get_Commands()` → SelectProjectItems / RestartPreview，无需专用工具）。
+> **2026-12-28 新规则：新建内容后不需要刷新工程树**（Studio 自动更新）；**只有截图前必须刷新 Preview**（RestartPreview）。完整步骤见 **`kanzi-refresh` skill**（拿 `@studio.get_Commands()` → RestartPreview，无需专用工具）。
 > 相关：`kanzi-save-export`（Commands 方法表）+ `kanzi-skills-index` 铁律第 8 条 + `kanzi-screenshot`（截图前必刷 Preview）。
 
 ## 二、工具清单（31 个，与插件 tools/list 实际注册一致）
