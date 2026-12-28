@@ -268,12 +268,16 @@ class KnowledgeSearch:
             self.docs_snapshot = docs
             try:
                 self.index_file.parent.mkdir(parents=True, exist_ok=True)
+                # ⚠ self.vecs 是 np.array（embed 已返回 list，直接 .tolist() 会
+                #   AttributeError 被 except 吞掉 → 状态 done 但文件没写盘）
                 self.index_file.write_text(
-                    json.dumps({"docs": [d["name"] for d in docs], "vectors": vecs.tolist()},
+                    json.dumps({"docs": [d["name"] for d in docs],
+                                "vectors": self.vecs.tolist()},
                                ensure_ascii=False), encoding="utf-8")
             except Exception as e:
                 if log:
-                    log.warning(f"向量索引写盘失败: {e}")
+                    log.error(f"❌ 向量索引写盘失败: {e}")
+                raise  # 写盘失败必须暴露：worker 置 error 状态，deployer 能看到
             if log:
                 log.info(f"🔨 索引完成 ({time.time()-t0:.1f}s, {len(docs)} 篇)")
 
