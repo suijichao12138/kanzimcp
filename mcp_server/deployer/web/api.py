@@ -659,8 +659,18 @@ def knowledge_rebuild(ctx, body: dict) -> tuple:
         return _err("已有任务在执行中，请等它结束", 409)
     base = _http_gateway_base(ctx)
     url = f"{base}/kanzi_knowledge_mcp"
+    # http 网关所有 MCP 端点要求 X-Kanzi-User header + 白名单校验：
+    # 用配置里的第一个白名单用户发请求（没有则任务失败并提示配置）。
+    users = ctx.cfg.get("users") or []
+    username = ""
+    if users:
+        u0 = users[0]
+        username = u0.get("name", "") if isinstance(u0, dict) else str(u0)
 
     def job(task):
+        if not username:
+            task.done(False, "http 网关白名单无用户：请在配置里添加 http 白名单用户后重试")
+            return
         task.update("build", "发送重建指令到 http 网关 …", 10)
         payload = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
                    "params": {"name": "rebuild_knowledge_index", "arguments": {}}}
@@ -668,7 +678,8 @@ def knowledge_rebuild(ctx, body: dict) -> tuple:
             import urllib.request
             req = urllib.request.Request(
                 url, data=json.dumps(payload).encode("utf-8"),
-                headers={"Content-Type": "application/json"}, method="POST")
+                headers={"Content-Type": "application/json",
+                         "X-Kanzi-User": username}, method="POST")
             resp = json.loads(urllib.request.urlopen(req, timeout=15).read().decode("utf-8"))
         except Exception as e:                               # noqa: BLE001
             task.done(False, f"无法连接 http 网关 {url}: {e}")

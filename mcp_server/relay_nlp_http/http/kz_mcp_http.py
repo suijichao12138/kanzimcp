@@ -653,6 +653,7 @@ class HttpMcpServer:
             log.info(f"📦 插件文档 MCP 已启用: 端点 /kanzi_plugin_doc_mcp, 目录 {plugins_dir}")
         # ★ 统一知识库 MCP（BGE-M3 双语检索）：读 deployer 维护的 data/knowledge
         self.knowledge_mcp = None
+        self.knowledge_mcp_error = None
         if knowledge_dir:
             import knowledge_mcp as _km
             models_dir = knowledge_models_dir or os.path.join(knowledge_dir, "models")
@@ -660,6 +661,7 @@ class HttpMcpServer:
                 self.knowledge_mcp = _km.KnowledgeMcpHandler(knowledge_dir, models_dir)
                 log.info(f"📚 知识库 MCP 已启用: 端点 /kanzi_knowledge_mcp, 目录 {knowledge_dir}, 模型 {models_dir}")
             except Exception as e:  # noqa: BLE001
+                self.knowledge_mcp_error = str(e)
                 log.error(f"❌ 知识库 MCP 初始化失败(端点不启用): {e}")
 
     # ═══════════ 大批量结果外置（2026-09-02 老隋定稿）═══════════
@@ -910,10 +912,13 @@ class HttpMcpServer:
                 resp = self.plugin_docs_mcp.handle(req)
             elif is_knowledge:
                 if self.knowledge_mcp is None:
+                    msg = "知识库 MCP 未启用（缺少 --knowledge-dir 参数）"
+                    if getattr(self, "knowledge_mcp_error", None):
+                        msg = f"知识库 MCP 初始化失败: {self.knowledge_mcp_error}"
                     await self._send_http(writer, 500, "application/json",
                                           json.dumps({"jsonrpc": "2.0",
                                                       "error": {"code": -32000,
-                                                                "message": "知识库 MCP 未启用（缺少 --knowledge-dir 参数）"},
+                                                                "message": msg},
                                                       "id": None}))
                     return
                 resp = self.knowledge_mcp.handle(req)

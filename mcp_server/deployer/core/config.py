@@ -27,7 +27,11 @@ DEFAULT_COMPONENTS = {
         "src": "mcp_server/relay_nlp_http/http/kz_mcp_http.py",
         "cwd": "mcp_server/relay_nlp_http/http",
         "pyinstaller_args": "--onefile --noconsole --name kz_mcp_http "
-                            "--hidden-import websockets",
+                            "--hidden-import websockets "
+                            "--hidden-import knowledge_mcp "
+                            "--collect-all onnxruntime "
+                            "--collect-all tokenizers "
+                            "--collect-all numpy",
         "args_template": ["--config", "{conf}/config.json",
                           "--log-path", "{logs}/http.log",
                           "--skills-dir", "{skills}",
@@ -172,11 +176,20 @@ SECRET_MASK = "********"
 
 
 def deep_merge(base: dict, override: dict) -> dict:
-    """把 override 合并进 base（dict 递归，其余覆盖）。返回新 dict。"""
+    """把 override 合并进 base（dict 递归，列表合并去重，其余覆盖）。返回新 dict。"""
     out = dict(base)
     for k, v in (override or {}).items():
         if isinstance(v, dict) and isinstance(out.get(k), dict):
             out[k] = deep_merge(out[k], v)
+        elif isinstance(v, list) and isinstance(out.get(k), list):
+            # 列表合并去重：保留 base 的元素，再追加 override 里的新元素
+            # （关键：旧配置的 args_template 缺 --knowledge-dir 等新参数时，
+            #   新默认值仍会补上，而不是被旧列表整体覆盖）
+            merged_list = list(out[k])
+            for item in v:
+                if item not in merged_list:
+                    merged_list.append(item)
+            out[k] = merged_list
         else:
             out[k] = v
     return out
@@ -185,15 +198,41 @@ def deep_merge(base: dict, override: dict) -> dict:
 def load(path: Path) -> dict:
     """读配置；不存在则用默认值。缺失的键用默认值补齐。"""
     if not path.exists():
-        return json.loads(json.dumps(DEFAULT_CONFIG))
+        merged = json.loads(json.dumps(DEFAULT_CONFIG))
+        merged["components"] = json.loads(json.dumps(DEFAULT_COMPONENTS))
+        return merged
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
     except Exception:
         raw = {}
     merged = deep_merge(DEFAULT_CONFIG, raw)
-    # components 若配置里没写，用内置默认
-    if not merged.get("components"):
-        merged["components"] = json.loads(json.dumps(DEFAULT_COMPONENTS))
+    # components 以代码内置 DEFAULT_COMPONENTS 为基座，再合并配置里的覆盖：
+    # （旧配置的 components 缺新字段/新参数时，代码里的新默认仍生效，
+    #   而不是被旧配置整体覆盖 —— 例如 http 组件 args_template 的 --knowledge-dir）
+    comp_override = raw.get("components") or {}
+    merged["components"] = deep_merge(
+        json.loads(json.dumps(DEFAULT_COMPONENTS)), comp_override)
+    # pyinstaller_args 是代码级打包行为：一律以代码内置为准，忽略配置里的旧值
+    # （否则部署机旧配置会把 --collect-all onnxruntime 等新参数冻结成旧命令，
+    #   编译出的 exe 缺 onnxruntime 等依赖 → 知识库 MCP 初始化失败）
+    for _name, _comp in merged["components"].items():
+        _default = DEFAULT_COMPONENTS.get(_name, {})
+        if _default.get("pyinstaller_args"):
+            _comp["pyinstaller_args"] = _default["pyinstaller_args"]
+    # artifacts 同理：以代码内置为基座合并。
+    # kzmcp_plugin 强制走 build.bat（老隋要求一键部署编译插件必须用仓库里的 build.bat，
+    # 不能 deployer 自己拼 MSBuild —— 旧配置若是 msbuild 类型会报 MSBuild 版本错误）
+    _art_override = raw.get("artifacts") or {}
+    merged["artifacts"] = deep_merge(
+        json.loads(json.dumps(DEFAULT_CONFIG["artifacts"])), _art_override)
+    _plugin_default = DEFAULT_CONFIG["artifacts"]["kzmcp_plugin"]
+    if "kzmcp_plugin" in merged["artifacts"]:
+        merged["artifacts"]["kzmcp_plugin"] = deep_merge(
+            json.loads(json.dumps(_plugin_default)),
+            merged["artifacts"]["kzmcp_plugin"])
+        # build_type / script 是结构字段：一律以代码内置为准，配置不可覆盖
+        merged["artifacts"]["kzmcp_plugin"]["build_type"] = _plugin_default["build_type"]
+        merged["artifacts"]["kzmcp_plugin"]["script"] = _plugin_default["script"]
     return merged
 
 

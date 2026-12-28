@@ -95,7 +95,10 @@ if errorlevel 1 (
 
 rem Clean intermediate dependency DLLs (keep plugin + PluginInterface only)
 for %%f in ("%OUT_DIR%\*.dll") do (
-    if /I not "%%~nxf"=="KzMCPChatPlugin.dll" if /I not "%%~nxf"=="PluginInterface.dll" (
+    set KEEP=0
+    if /I "%%~nxf"=="KzMCPChatPlugin.dll" set KEEP=1
+    if /I "%%~nxf"=="PluginInterface.dll" set KEEP=1
+    if !KEEP!==0 (
         del "%%f" >nul 2>nul
     )
 )
@@ -104,7 +107,7 @@ for %%f in ("%OUT_DIR%\*.dll") do (
 echo.
 echo [6/6] Collect output ...
 if not exist "%SCRIPT_DIR%PluginInterface.dll" (
-    echo WARN: PluginInterface.dll missing in source dir (build dependency).
+    echo WARN: PluginInterface.dll missing in source dir - build dependency.
     echo       Get it from Kanzi SDK and place next to this script.
 ) else (
     copy /y "%SCRIPT_DIR%PluginInterface.dll" "%OUT_DIR%\PluginInterface.dll" >nul

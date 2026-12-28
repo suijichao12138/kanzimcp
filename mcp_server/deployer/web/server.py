@@ -257,9 +257,6 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/knowledge/status":
                 code, body = api.knowledge_status(CTX)
                 return self._json(code, body)
-            elif path == "/api/knowledge/rebuild":
-                code, body = api.knowledge_rebuild(CTX, {})
-                return self._json(code, body)
             elif path == "/api/mcp":
                 code, body = api.mcp_get(CTX)
             elif path == "/api/mcp/user/add":
@@ -358,6 +355,8 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/restart_self":
                 code, out = 200, {"ok": True, "data": {"detail": "正在重启，3 秒后刷新页面"}}
                 threading.Timer(1.0, _restart_self).start()
+            elif path == "/api/knowledge/rebuild":
+                code, out = api.knowledge_rebuild(CTX, body)
             # ── 静态检查（代码检查页）──
             elif path == "/api/project/create":
                 code, out = scan_api.create(CTX, body)
