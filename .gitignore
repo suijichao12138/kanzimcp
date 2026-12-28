@@ -22,3 +22,4 @@ mcp_server/deployer/bin/
 mcp_server/deployer/src/
 mcp_server/deployer/tmp_results/
 mcp_server/deployer/_backup/
+mcp_server/kanzi-knowledge/models/model_int8.onnx

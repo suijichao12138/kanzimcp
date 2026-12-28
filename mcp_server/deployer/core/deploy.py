@@ -236,6 +236,38 @@ def do_deploy(cfg: dict, paths, tag: str = "", progress=None, do_build: bool = T
     except Exception as e:                                  # noqa: BLE001
         return False, f"同步知识库失败: {e}"
 
+    # ── 7.5.1 模型就绪检查（BGE-M3 int8 分片 → 合并）──
+    # 模型 542MB 超 GitHub 单文件 100MB 限制，不入 git；以 8 片分片形式随仓库分发。
+    # 部署后若发现分片存在且 onnx 缺失/不完整 → 自动合并 + sha256 校验。
+    try:
+        models_dir = paths.knowledge / "models"
+        onnx = models_dir / "model_int8.onnx"
+        # 已有完整模型（>100MB 视为完整，避免把 134B 指针当可用）
+        if onnx.exists() and onnx.stat().st_size > 100_000_000:
+            rep("conf", "BGE-M3 模型已就绪", 88)
+        else:
+            parts = sorted(models_dir.glob("model_int8.onnx.part*"))
+            sha_file = models_dir / "model_int8.onnx.sha256"
+            if parts and sha_file.exists():
+                rep("conf", f"正在合并 BGE-M3 模型分片 ({len(parts)} 片) …", 88)
+                import hashlib
+                with open(onnx, "wb") as out:
+                    for p in parts:
+                        with open(p, "rb") as pf:
+                            shutil.copyfileobj(pf, out)
+                digest = hashlib.sha256()
+                with open(onnx, "rb") as f:
+                    while chunk := f.read(8 * 1024 * 1024):
+                        digest.update(chunk)
+                expected = sha_file.read_text(encoding="utf-8").strip()
+                if digest.hexdigest() != expected:
+                    return False, "BGE-M3 模型合并校验失败（sha256 不匹配）"
+                rep("conf", f"BGE-M3 模型已合并并校验通过 ({onnx.stat().st_size/1024/1024:.0f}MB)", 88)
+            else:
+                rep("conf", "⚠️ 未找到 BGE-M3 模型分片，知识库检索不可用（git pull 后重试部署）", 88)
+    except Exception as e:                                  # noqa: BLE001
+        return False, f"模型合并失败: {e}"
+
     # ── 7.6 复制 relay 公共配置到运行目录 ──
     # relay_multi.py 的 58081 配置服务读 <exe 同目录>/config.json；
     # 部署后必须把生成的公共配置复制到 bin/，否则插件拉取 58081 会 404。

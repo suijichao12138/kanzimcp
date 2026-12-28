@@ -22,4 +22,3 @@ mcp_server/cppCheck/tools/**   binary
 *.jpeg  binary
 *.gif   binary
 *.ico   binary
-mcp_server/kanzi-knowledge/models/model_int8.onnx filter=lfs diff=lfs merge=lfs -text
