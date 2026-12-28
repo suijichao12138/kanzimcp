@@ -1,0 +1,36 @@
+---
+title: Third-party libraries used in the Kanzi Maps Kanzi Engine plugin |
+description: Library|
+tags: [maps, plugin, html]
+source: [plugin]
+kanzi_version: 3.9.x/4.1.x
+---
+
+# Third-party libraries used in the Kanzi Maps Kanzi Engine plugin | 
+Library| 
+License| 
+Website| | 
+Earcut 0.12.3| 
+ISC License| 
+https://github.com/mapbox/earcut.hpp/blob/v0.12.3/LICENSE| | 
+TinyXML-2 3.0.0| 
+zlib license| 
+https://github.com/leethomason/tinyxml2| 
+## Earcut 0.12.3 
+ISC License
+Copyright (c) 2015, Mapbox
+Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies.
+THE SOFTWARE IS PROVIDED “AS IS” AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+## TinyXML-2 3.0.0 
+Original code by Lee Thomason
+This software is provided ‘as-is’, without any express or implied warranty. In no event will the authors be held liable for any damages arising from the use of this software.
+Permission is granted to anyone to use this software for any purpose, including commercial applications, and to alter it and redistribute it freely, subject to the following restrictions:
+- 
+The origin of this software must not be misrepresented; you must not claim that you wrote the original software. If you use this software in a product, an acknowledgment in the product documentation would be appreciated but is not required.
+- 
+Altered source versions must be plainly marked as such, and must not be misrepresented as being the original software.
+- 
+This notice may not be removed or altered from any source distribution. Third-party libraries used in the HERE OLP Edge backend Previous Third-party libraries used in the Kanzi Maps backend Contents 
+- Third-party libraries used in the Kanzi Maps Kanzi Engine plugin 
+- Earcut 0.12.3
+- TinyXML-2 3.0.0

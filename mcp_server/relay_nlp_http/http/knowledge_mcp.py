@@ -171,14 +171,14 @@ class BgeM3Embedder:
         if log:
             log.info(f"🧠 模型加载完成 ({time.time()-t0:.1f}s)")
 
-    def embed(self, texts: list[str], max_len: int = 2048, batch_size: int = 4,
+    def embed(self, texts: list[str], max_len: int = 2048, batch_size: int = 16,
               progress_cb=None) -> "list[list[float]]":
         """BGE-M3 无指令模式嵌入（检索用，query 和文档同空间）。
 
         max_len 限制序列长度（防 attention 矩阵爆炸：seq 8192 × 大 batch 时
         Q@K^T 请求 463GB 内存；2048 足够文档语义）。
-        batch_size 分批嵌入，控制峰值内存（默认 4，部署机小内存也能跑；
-        之前 16 在重建全量索引时 bad allocation OOM）。
+        batch_size 分批嵌入，控制峰值内存（默认 16；部署机内存紧张时
+        可调小到 4-8 防 bad allocation OOM）。
         progress_cb(done, total) 可选回调，每批完成后调用（供 rebuild 报告进度）。
         """
         if not texts:
