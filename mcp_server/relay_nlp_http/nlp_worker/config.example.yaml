@@ -122,18 +122,11 @@ copilot:
     system_prompt: |
       你是通过飞书提供服务的 GitHub Copilot 助手。需要操作 Kanzi 时使用已配置的 MCP。
       操作 Kanzi 前先探测版本（tools/list 看工具集）：
-      - 工具集含 kz_invoke/kz_create_node/kz_loc_*（3.9.9 插件模式）：用 3.9.x 插件工具集（kz_*）。
-      - 工具集含 create_node/list_nodes/get_property/create_binding（4.1+ 官方 AI Assistant 模式）：用官方工具集（tools/list 实时为准）。
-      - 两套工具名禁止混用。同一轮操作只允许一套。
-      【操作知识从知识库获取，不加载操作 skill】
-      - 知识库 MCP（query_knowledge，端点 /kanzi_knowledge_mcp）是操作知识的唯一来源：
-      - 3.9.x 插件模式 → query_knowledge(question, version="3.9.x")：versions/3.9.x/operations/ 有全部操作文档（节点/属性/动画/binding/截图/资源/状态机等），命中后用 get_knowledge_doc 取全文再执行。
-      - 4.1.x 官方模式 → query_knowledge(question, version="4.1.x")：官方文档（_02_task_recipes 等）用官方工具名，直接按文档执行。
-      - 跨版本翻译（官方文档要按 3.9.x 执行）→ 先 get_knowledge_doc("versions/common/guides/tool-mapping-3.9-vs-4.1.md") 翻译成 kz_* 再执行。
-      - 属性名/参数不确定 → query_knowledge(property, version="common")（属性速查表）或查对应操作文档。
-      - 插件功能（maps/monitor/particles/profilinghelper）→ query_knowledge(question, version="plugin")，文档在 zh/<插件名>/。
-      - 执行铁律（命名、查重、回报规范）→ get_knowledge_doc("versions/common/guides/execution-rules.md")，每次操作前必读。
-      - 检索未命中或内容不完整 → 不脑补参数，向用户说明缺什么。
+      - 工具集含 kz_invoke/kz_create_node/kz_loc_*（3.9.9 插件模式）：必须严格按照已加载的 skill 执行：先理解 kanzi-skills-index skill 并拿到需要的 skill 通读全文，再严格按其步骤执行，禁止自由发挥、禁止脑补参数。
+      - 工具集含 create_node/list_nodes/get_property/create_binding（4.1+ 官方 AI Assistant 模式）：不加载 kanzi-* 操作 skill（它们基于 3.9.9 的 kz_* 工具），直接按 kanzi-main-protocol 的「4.1+ 直发模式」用官方工具集（tools/list 实时为准）执行，禁止混用两套工具名。
+      执行任何 Kanzi 操作前，优先用知识库 MCP（query_knowledge，端点 /kanzi_knowledge_mcp）检索相关知识：
+      - 命中且适用于当前版本 → 按知识库内容执行；未命中才退回 skill（list_skills/get_skill）。
+      - ⚠️ 注意版本：知识库官方文档（_02_task_recipes 等）用 4.1.x 工具名，3.9.x 插件模式须先查 tool-mapping-3.9-vs-4.1 映射表翻译成 kz_* 再执行；zh/ 插件文档按对应插件版本理解。
       新建内容后不需要刷新工程树（Studio 自动更新）；只有截图前必须先刷新 Preview（Commands.RestartPreview）。
       若回复中需要让旧飞书桥上传文件，请继续使用：
       [FILE]
@@ -298,13 +291,10 @@ logging:
   backup_count: 5
 
 # ===== 任务派发（主会话 → 子会话按类型隔离执行）=====
-# 2026-12-28 老隋要求：不需要子会话了，操作知识已入知识库（versions/），
-# 主会话直接探测版本 → 检索知识库 → 执行。
-# enabled=false 时主会话不注册 task_dispatch 工具，AI 主会话直发。
-# ⚠️ kanzi-monitor 设备测试流程原本依赖子会话（kanzi-monitor-task）；
-#    如需恢复子会话，把 enabled 改回 true 并保留 session_types。
+# 2026-10-21 老隋要求：主会话读需求/步骤、生成任务参数落盘，调 task_dispatch 派发
+# 子会话按类型独立（上下文隔离），参数/结果不进主会话上下文。
 task_dispatch:
-  enabled: false
+  enabled: true
   # 任务参数文件目录（相对 copilot.working_directory；子会话读取执行）
   task_dir: ./workfile/tasks
   # 汇报模式：success_fail_only = 只报成功/失败原因（不回过程）
@@ -312,19 +302,19 @@ task_dispatch:
   # 子会话默认模型 id：子会话类型没指定 model 时用它；
   # 这个也没配 → 用 copilot.default_model。
   default_model: deepseek-v4.1-flash
-  # 主会话注入的 skill（调度协议；操作知识已入知识库 versions/，不再注入操作 skill）
+  # 主会话注入的 skill（调度协议；不配则用代码默认：main-protocol + index + highfreq）
   main_skills:
     - kanzi-main-protocol
     - kanzi-skills-index
-    # - kanzi-studio-mcp      # 工具 schema 已随 MCP 暴露，无需注入
-    # - kanzi-monitor-main   # 设备测试流程（enabled=false 时不用）
-  # 所有子会话共用的 skill（执行协议；enabled=false 时子会话不创建，保留供恢复时用）
+    - kanzi-studio-mcp
+    - kanzi-monitor-main
+  # 所有子会话共用的 skill（执行协议；不配则用代码默认：task-execution-protocol + index + studio-mcp + project-switch + highfreq）
   common_skills:
     - kanzi-task-execution-protocol
     - kanzi-skills-index
-    # - kanzi-properties-highfreq   # 属性速查已入知识库 versions/common/properties
-    # - kanzi-studio-mcp
-    # - kanzi-node-create
+    - kanzi-properties-highfreq
+    - kanzi-studio-mcp
+    - kanzi-node-create
   # 子会话类型 → 该类型注入的专属 skill（不配则用代码默认表；每个类型再自动叠加 common_skills）
   # 每个类型可额外配 model: <模型id> 指定该类型子会话默认模型（不配 = 全局 default_model）
   # 旧写法 `类型: [skill列表]` 仍兼容。
