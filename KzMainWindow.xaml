@@ -27,7 +27,7 @@
                 <TextBlock Grid.Column="0" Text="连接" VerticalAlignment="Center"
                            FontSize="12" Foreground="#888" FontWeight="Bold" Margin="0,0,4,0"/>
                 <TextBox Grid.Column="1" x:Name="UrlBox"
-                         Text="ws://<RELAY_HOST>:58080/username"
+                         Text="ws://relay-host:58080/username"
                          FontSize="11" VerticalAlignment="Center"/>
                 <Button Grid.Column="2" x:Name="ConnectBtn" Content="连接" 
                         Width="46" Height="22" FontSize="11" Margin="4,0,2,0"

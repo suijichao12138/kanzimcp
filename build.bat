@@ -13,7 +13,7 @@ set SCRIPT_DIR=%~dp0
 cd /d "%SCRIPT_DIR%"
 
 echo.
-echo [1/5] Check .NET SDK ...
+echo [1/6] Check .NET SDK ...
 where dotnet >nul 2>nul
 if errorlevel 1 (
     echo ERROR: dotnet not found. Install .NET SDK first.
@@ -24,7 +24,17 @@ if errorlevel 1 (
 dotnet --version
 
 echo.
-echo [2/5] NuGet restore ...
+echo [2/6] Clean old build artifacts ...
+if exist "%SCRIPT_DIR%obj" (
+    rmdir /s /q "%SCRIPT_DIR%obj" >nul 2>nul
+)
+if exist "%SCRIPT_DIR%bin" (
+    rmdir /s /q "%SCRIPT_DIR%bin" >nul 2>nul
+)
+echo Cleaned obj/ and bin/
+
+echo.
+echo [3/6] NuGet restore ...
 dotnet restore "KzMCPChatPlugin.csproj"
 if errorlevel 1 (
     echo ERROR: NuGet restore failed.
@@ -33,7 +43,7 @@ if errorlevel 1 (
 )
 
 echo.
-echo [3/5] Build Release ...
+echo [4/6] Build Release ...
 dotnet build "KzMCPChatPlugin.csproj" -c Release -v m
 if errorlevel 1 (
     echo ERROR: build failed. See output above.
@@ -42,7 +52,7 @@ if errorlevel 1 (
 )
 
 echo.
-echo [4/5] ILRepack merge dependencies ...
+echo [5/6] ILRepack merge dependencies ...
 set OUT_DIR=%SCRIPT_DIR%bin\Release
 if not exist "%OUT_DIR%" (
     echo ERROR: output dir not found: %OUT_DIR%
@@ -58,8 +68,10 @@ if not exist "%ILREPACK%" (
     goto collect
 )
 
-rem Build merge arg list: merge only app deps (Microsoft.Extensions.*, OpenAI, System.ClientModel)
-rem Skip: our plugin, PluginInterface, Microsoft.Build.* (MSBuild runtime), System.* core libs, Microsoft.Bcl.*
+rem Merge ALL dependency DLLs into plugin (matching the known-good 101 merge_list:
+rem System.* / Microsoft.Bcl.* / Microsoft.Extensions.* / OpenAI all get internalized,
+rem because Kanzi Studio runs on .NET Framework 4.8 which lacks these newer libs).
+rem Skip only: our plugin output, PluginInterface (Kanzi-provided), Microsoft.Build.* (MSBuild runtime).
 set MERGE_ARGS=
 for %%f in ("%OUT_DIR%\*.dll") do (
     set SKIP=0
@@ -67,13 +79,9 @@ for %%f in ("%OUT_DIR%\*.dll") do (
     if /I "%%~nxf"=="PluginInterface.dll" set SKIP=1
     if /I "%%~nxf"=="Microsoft.Build.Framework.dll" set SKIP=1
     if /I "%%~nxf"=="Microsoft.Build.Utilities.Core.dll" set SKIP=1
-    if /I "%%~nxf"=="System.Memory.dll" set SKIP=1
-    if /I "%%~nxf"=="System.Buffers.dll" set SKIP=1
-    if /I "%%~nxf"=="System.Numerics.Vectors.dll" set SKIP=1
-    if /I "%%~nxf"=="System.Runtime.CompilerServices.Unsafe.dll" set SKIP=1
-    if /I "%%~nxf"=="System.Threading.Tasks.Extensions.dll" set SKIP=1
-    if /I "%%~nxf"=="System.Text.Encodings.Web.dll" set SKIP=1
-    if /I "%%~nxf"=="System.Diagnostics.DiagnosticSource.dll" set SKIP=1
+    if /I "%%~nxf"=="Microsoft.Build.Tasks.Core.dll" set SKIP=1
+    if /I "%%~nxf"=="Microsoft.Build.Engine.dll" set SKIP=1
+    if /I "%%~nxf"=="Microsoft.Build.dll" set SKIP=1
     if !SKIP!==0 set MERGE_ARGS=!MERGE_ARGS! "%%~f"
 )
 
@@ -94,7 +102,7 @@ for %%f in ("%OUT_DIR%\*.dll") do (
 
 :collect
 echo.
-echo [5/5] Collect output ...
+echo [6/6] Collect output ...
 if not exist "%SCRIPT_DIR%PluginInterface.dll" (
     echo WARN: PluginInterface.dll missing in source dir (build dependency).
     echo       Get it from Kanzi SDK and place next to this script.

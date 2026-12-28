@@ -215,12 +215,14 @@ namespace KzMCPChatPlugin
                         msg => Dispatcher.Invoke(() => { MCPLog(msg); AddSysMsg(msg); }));
                     if (remote != null)
                     {
-                        // 只覆盖公共项（SystemPrompt / MainSkills / SkillEndpoint / UserHeader），模型/key 保留本地
+                        // 公共项全覆盖：人设/MCP/技能/端点；模型/key 保留本地
                         if (!string.IsNullOrEmpty(remote.SystemPrompt)) config.SystemPrompt = remote.SystemPrompt;
                         if (remote.MainSkills.Count > 0) config.MainSkills = remote.MainSkills;
                         if (!string.IsNullOrEmpty(remote.SkillEndpoint)) config.SkillEndpoint = remote.SkillEndpoint;
                         if (!string.IsNullOrEmpty(remote.UserHeader)) config.UserHeader = remote.UserHeader;
-                        AddSysMsg($"✅ 远程公共配置已应用（人设 {(config.SystemPrompt?.Length ?? 0)} 字符，skill {config.MainSkills.Count} 个）");
+                        // 关键：MCP 列表必须来自远程配置（本地不配置 mcp_servers）
+                        if (remote.McpServers.Count > 0) config.McpServers = remote.McpServers;
+                        AddSysMsg($"✅ 远程公共配置已应用（人设 {(config.SystemPrompt?.Length ?? 0)} 字符，skill {config.MainSkills.Count} 个，MCP {config.McpServers.Count} 个）");
                     }
                     else
                     {
@@ -258,17 +260,24 @@ namespace KzMCPChatPlugin
                     {
                         var tools = new List<Microsoft.Extensions.AI.AIFunction>();
                         var mcpClients = new List<KzMCPClient>();
+                        // 运行时替换占位符：<RELAY_HOST> → 实际连接的 relay host（源码保持占位符，公开仓库安全）
+                        foreach (var srv in config.McpServers)
+                        {
+                            if (!string.IsNullOrEmpty(srv.Url) && srv.Url.Contains("<RELAY_HOST>"))
+                                srv.Url = srv.Url.Replace("<RELAY_HOST>", host);
+                        }
+                        // 诊断：打印每个 MCP 实际 URL（替换后），便于定位无效 URI 来源
+                        foreach (var srv in config.McpServers)
+                        {
+                            Dispatcher.Invoke(() => MCPLog($"[MCP] {srv.Name} URL = {srv.Url}"));
+                        }
                         // X-Kanzi-User 值 = 连接时输入的通道名（channel）
                         string userHeader = channel;
-                        // 兜底：公共配置没给 mcp_servers 时用默认 5 端点
+                        // MCP 配置全部来自远端配置文件（无兜底）：远端没给 mcp_servers 则明确报错
                         if (config.McpServers.Count == 0)
                         {
-                            config.McpServers.Add(new McpServerConfig { Name = "kanzi-studio-mcp", Url = "http://<RELAY_HOST>:9001/kanzistudio_mcp", Enabled = true });
-                            config.McpServers.Add(new McpServerConfig { Name = "kanzi-skill-mcp", Url = "http://<RELAY_HOST>:9001/kanzi_skill_mcp", Enabled = true });
-                            config.McpServers.Add(new McpServerConfig { Name = "kanzi-plugin-doc-mcp", Url = "http://<RELAY_HOST>:9001/kanzi_plugin_doc_mcp", Enabled = true });
-                            config.McpServers.Add(new McpServerConfig { Name = "kanzi-api-mcp", Url = "http://<RELAY_HOST>:9001/kanzi_api_mcp", Enabled = true });
-                            config.McpServers.Add(new McpServerConfig { Name = "kanzi-doc-mcp", Url = "http://<RELAY_HOST>:9001/kanzi_doc_mcp", Enabled = true });
-                            Dispatcher.Invoke(() => AddSysMsg("ℹ️ 公共配置无 mcp_servers，使用默认 5 端点"));
+                            Dispatcher.Invoke(() => AddErrMsg("❌ 远端配置未提供 mcp_servers，无 MCP 工具可用（MCP 配置全部来自远端 config.json）"));
+                            return;
                         }
                         // 并行拉所有端点的工具清单
                         var clients = new List<KzMCPClient>();
