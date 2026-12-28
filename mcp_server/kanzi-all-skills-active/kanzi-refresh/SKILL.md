@@ -1,0 +1,169 @@
+---
+name: kanzi-refresh
+description: Kanzi 刷新 Preview（截图前必调）。**新建内容后不需要刷新**（2026-12-28 老隋定稿：Studio 自动更新节点树/资源库，创建后无需 SelectProjectItems / UpdateProjectExplorer）；**只有截图前必须 RestartPreview 刷新 Preview**。属性面板/节点树/资源缓存有对应的刷新命令（RefreshPropertyEditor/UpdateProjectExplorer/CleanCachedFiles），仅在确需手动刷新时用。用 kz_invoke 反射调，不加专用工具。
+---
+## 🔍 知识库优先（2026-12-28 老隋定稿）
+
+> 执行本 skill 前，**先调 `query_knowledge` 检索相关知识**（9001 网关 `/kanzi_knowledge_mcp`，BGE-M3 中英双语）：
+> - **命中且适用于当前版本** → 按知识库内容执行（注意版本：官方文档是 4.1.x 工具名，3.9.x 插件模式须先查 `tool-mapping-3.9-vs-4.1` 映射表翻译成 `kz_*` 再执行；zh/ 插件文档按对应插件版本理解）。
+> - **未命中/不完整** → 按本 skill 步骤执行（skill 是 3.9.x 插件模式的完整任务单元）。
+> 检索关键词用任务主题（如"创建按钮" / "动画关键帧" / "binding"）。
+
+
+# Kanzi 刷新 Preview / 工程树
+
+> **规则（2026-12-28 老隋定稿）**：**新建内容之后不需要刷新** —— Studio 会自动更新工程树/资源库，创建完直接继续下一步即可（不再强制 SelectProjectItems / UpdateProjectExplorer）。**只有截图之前必须刷新 Preview**（RestartPreview），否则截到旧画面。
+> **原理**：插件无专用刷新工具，但 `@studio.get_Commands()` 返回的 GeneratedCommandInvoker 有这些方法（2026-10-21 实机验证通过）。
+
+## 唯一前置：拿 Commands 对象
+
+每次连接编号会变，先动态取（不写死 @obj）：
+
+```python
+kz_invoke target=@studio method=get_Commands   # → @objN（GeneratedCommandInvoker）
+```
+
+## ① 刷新工程树（**默认不需要，仅在确认未更新时用**）
+
+> ⚠️ **2026-12-28 新规则：新建内容后 Studio 会自动更新，不需要手动刷新工程树**。
+> 以下命令仅当**确实发现 Studio 界面未更新**（节点/资源没显示）时才用：
+
+```python
+# 传路径（最简单，推荐）
+kz_invoke target=@objN method=SelectProjectItems args=["/Screens/Screen/RootPage/新建节点名"]
+# 或传 @obj 引用（刚创建返回的 ref 也行）
+kz_invoke target=@objN method=SelectProjectItems args=["@obj:xxx"]
+```
+
+**重载签名（2026-11-09 实机探测确认）**：`SelectProjectItems` 真实重载只有两个，都收 **ProjectItem 对象/集合**（没有 string 路径重载，但反射桥会把字符串路径自动解析成节点对象）：
+
+| 重载 | 参数 | 何时用 |
+|------|------|--------|
+| `SelectProjectItems(ProjectItem itemToSelect)` | **单个 ProjectItem**（字符串路径或 `@obj:X` 引用均可，桥自动解析） | 选中**单个**工程项 —— 最常用 |
+| `SelectProjectItems(IEnumerable<ProjectItem> itemsToSelect)` | **ProjectItem 集合**（多个 ref 用 `@list:` 前缀包数组） | 批量选中**多个**工程项 |
+
+- **字符串路径直接传即可**（`["/Screens/Screen/RootPage/新建节点名"]`），桥自动解析成 ProjectItem —— 2026-11-09 实机验证 ✅ 调用成功。
+- 单个引用传 `["@obj:X"]` 同样成功 ✅。
+- 批量多选：`args=["@list:类型名@obj1,@obj2"]` —— `@list:` 的**类型名必须是完整类型名**（元素类型，不是占位符）：
+  - 例：选中 2 个节点 → `args=["@list:Rightware.Kanzi.Tool.Logic.Project.Plugin.EmptyNode2DPluginWrapper@obj1,@obj2"]`（元素类型用 EmptyNode2DPluginWrapper 时；不同节点类型用各自的 PluginWrapper 类型名）。
+  - 记不清元素类型名时，先 `kz_ref_methods` 看 `SelectProjectItems` 的签名（元素类型 = `IEnumerable<...>` 泛型参数），或直接枚举 ref 的 type 字段拿完整类型名。
+- 作用：选中该工程项 → 工程树滚动定位 + 刷新显示，新内容立即可见。
+- 批量创建后选最后一个/代表节点即可。
+
+## ② 刷新 Preview（截图前必调）
+
+**触发**：每次截图之前。
+
+```python
+kz_invoke target=@objN method=RestartPreview   # 重启 Preview 进程
+```
+
+- 刷新后略等 Preview 重启完成再截图（sleep 1~2s 或调 kz_health 确认）。
+- 实测（2026-11-24）：`RestartPreview` 单次耗时较长（同步阻塞到重启完成），返回后 `kz_health` 立即正常。
+- 注意：Kanzi 3.9 的 Preview 是**嵌在 Studio 主窗内的停靠视图**，`kz_enum_all_windows` 里**不会**出现独立的 `KanziPreview` 窗口；此时 `kz_screenshot_preview(pid=<Studio pid>)` 会截 Studio 主窗（`target = studio`），属正常行为。
+- `RestartPreview` 有两种等价写法：`Commands.RestartPreview`，或 `get_RestartPreview` 取句柄后 `Execute args=["@null"]`。
+
+## ③ 刷新各面板区域（具体刷新命令，2026-11-24 实测可用）
+
+**适用**：属性面板、节点树、资源缓存、数据源等区域刷新。用下面的具体命令直接调用（每次连接编号会变，先取命令句柄再执行）。
+
+### 调用方式（两步）
+
+```python
+# 1. 取命令句柄（动态编号）
+kz_invoke target=@static:Rightware.Kanzi.Tool.Logic.Project.KanziCommands \
+          method=get_RefreshPropertyEditor args=[]   # → ref_id = @objN
+
+# 2. 执行命令（等价点击刷新）
+kz_invoke target=@objN method=Execute args=["@null"]      # → ✅ 调用成功（无返回值）
+
+# 3.（可选）先判可用性再执行
+kz_invoke target=@objN method=CanExecute args=["@null"]   # → ✅ 结果: True / False
+```
+
+> ⚠️ **`CanExecute` 必须带参数 `["@null"]`**（WPF `ICommand.CanExecute(object)` 签名）。
+> 写成 `method=CanExecute args=[]` 会报：`❌ 在 RoutedCommandCommandHandleAdapter 上找不到与参数 () 匹配的 'CanExecute'`（2026-11-24 实测）。
+> `Execute` 同理必须带 `["@null"]`。命令句柄类型为 `Rightware.Kanzi.Tool.Presentation.Application.Commands.RoutedCommandCommandHandleAdapter`。
+
+### 可用的刷新命令（2026-11-24 实测 CanExecute=True + Execute 成功）
+
+> 实测结论：下表 12 个命令在空载状态下 `CanExecute` 全部返回 True，`Execute` 全部返回「✅ 调用成功（无返回值）」（含 `get_RestartPreview`）。
+> 副作用提示：`Show*` 系列会真的打开/聚焦对应窗口（如 `ShowDataSources` 会弹出 Data Sources 窗口），测试时可用来确认调用生效。
+
+| 命令 | 对应区域 | 用途 |
+|---|---|---|
+| `get_RefreshPropertyEditor` | **属性面板** | 刷新属性编辑器显示 |
+| `get_UpdateProjectExplorer` | **节点树/资源库** | 刷新工程树（同时覆盖 Library 资源库视图） |
+| `get_CleanCachedFiles` | 资源缓存 | 清理资源文件缓存（磁盘改图后让 Studio 重载） |
+| `get_ShowDataSources` | 数据源窗口 | 打开/聚焦数据源面板 |
+| `get_ShowProjectExplorer` | 节点树窗口 | 打开/聚焦工程树 |
+| `get_ShowPropertyEditor` | 属性面板窗口 | 打开/聚焦属性面板 |
+| `get_ShowProjectProperties` | 工程属性 | 显示工程级属性 |
+| `get_ShowSelectedItemsInProjectExplorer` | 工程树定位 | 选中项在工程树中定位显示 |
+| `get_ShowLog` | 日志窗口 | 显示 Studio 日志 |
+| `get_FilterProjectExplorer` | 工程树过滤 | 过滤工程树显示 |
+| `get_OpenDictionariesWindow` | 资源字典窗口 | 打开资源字典查看器 |
+| `get_RestartPreview` | Preview | 重启预览 |
+
+### 条件命令（存在，条件满足时才可执行）
+
+| 命令 | 区域 | 说明 |
+|---|---|---|
+| `get_UpdateProjectDataSources` / `get_UpdateSolutionDataSources` / `get_UpdateDataSourceContents` | 数据源 | 有变更的数据源时可用 |
+| `get_UpdateProjectEnginePlugins` / `get_UpdateSolutionEnginePlugins` / `get_UpdateEnginePluginMetadata` | 引擎插件 | 有待更新插件时可用 |
+| `get_UpdateSelectionToPreview` | Preview 同步 | 有选择项时可用 |
+| `get_OpenResourceGridEditor` | 资源网格 | 选中资源字典时可用 |
+| `get_OpenLocalizationTable` | 多国语表 | 选中表时可用 |
+
+## ④ 各 skill 创建资源 → 对应刷新方法（**默认不调用，仅确认未更新时用**）
+
+> ⚠️ **新规则（2026-12-28）：创建后不需要刷新**。下表仅当 Studio 界面确实未更新时才按对应命令手动刷新：
+
+| Skill | 创建的资源 | 刷新方法 | 说明 |
+|---|---|---|---|
+| **kanzi-node-create** | EmptyNode2D / TextBlock2D / 插件节点 / 九宫格 | `UpdateProjectExplorer` + `SelectProjectItems` | 节点落在节点树；SelectProjectItems 定位到新建节点 |
+| **kanzi-layout** | StackLayout2D 布局节点 | `UpdateProjectExplorer` | 同节点树 |
+| **kanzi-textblock** | TextBlock2D 文本节点 | `UpdateProjectExplorer` | 同节点树 |
+| **kanzi-prefab** | Node2DPrefabPlaceholder 模板引用 | `UpdateProjectExplorer` | 模板占位符在节点树 |
+| **kanzi-proptype** | 自定义属性类型（DynamicProperty） | `RefreshPropertyEditor` | 属性类型变化→属性面板刷新（建议 + `UpdateProjectExplorer`） |
+| **kanzi-animation** | Animation / AnimationClip / AnimationChildClip | `UpdateProjectExplorer` + `RefreshPropertyEditor` | 动画资源在资源库；关键帧/播放器属性→属性面板 |
+| **kanzi-asset-create** | Color Brush / Texture / FontFamily | `UpdateProjectExplorer` + `CleanCachedFiles` | 素材在资源库；磁盘纹理改后需 CleanCachedFiles 重载 |
+| **kanzi-material-brush** | Material / MaterialType / MaterialBrush | `UpdateProjectExplorer` + `RefreshPropertyEditor` | 材质三层都在资源库 |
+| **kanzi-resource-create** | Resource 资源条目（ResourceDictionary） | `UpdateProjectExplorer` + `OpenDictionariesWindow` | 资源条目在资源字典；OpenDictionariesWindow 打开字典查看 |
+| **kanzi-resource-set** | 节点上设置资源引用 | `RefreshPropertyEditor` | 改的是节点属性 |
+| **kanzi-state-manager** | StateManager / StateGroup / State / StateObject | `UpdateProjectExplorer` + `RefreshPropertyEditor` | 状态机是节点组件；State 属性→属性面板 |
+| **kanzi-trigger** | TriggerNodeComponent / TriggerActionItem | `UpdateProjectExplorer` + `RefreshPropertyEditor` | 触发器是节点组件 |
+| **kanzi-binding** | 数据绑定（CreateBinding） | `RefreshPropertyEditor` | 绑定是属性级，属性面板刷新即可 |
+| **kanzi-localization** | 多国语表条目/语言 | `UpdateProjectExplorer` + `OpenLocalizationTable` | 多国语表在资源库；OpenLocalizationTable 需选中表 |
+| **kanzi-shader** | Shader / MaterialType 着色器 | `UpdateProjectExplorer` + `RefreshPropertyEditor` | 着色器是资源库条目；uniform 属性→属性面板 |
+| **kanzi-alias** | 节点别名（CreateNodeAliasEntry） | `UpdateProjectExplorer` | 别名关联节点树 |
+| **kanzi-transform** | 节点 RenderTransformation 变换 | `RefreshPropertyEditor` | 改的是节点属性 |
+| **kanzi-data-source** | 数据源（大文件预处理） | `UpdateProjectDataSources`（条件满足时） | 数据源窗口；CanExecute=False 时说明无变更 |
+
+## 完整示例（创建后完整刷新链）
+
+```python
+# 1. 拿 Commands（GeneratedCommandInvoker）
+kz_invoke target=@studio method=get_Commands    # → @objN
+
+# 2. 创建完 → 定位到新节点（工程树滚动定位 + 高亮）
+kz_invoke target=@objN method=SelectProjectItems args=["/Screens/Screen/RootPage/Info/warning"]
+
+# 3. 刷节点树/资源库（专用刷新命令）
+kz_invoke target=@static:Rightware.Kanzi.Tool.Logic.Project.KanziCommands method=get_UpdateProjectExplorer args=[]  # → @objX
+kz_invoke target=@objX method=Execute args=["@null"]
+
+# 4. 刷属性面板（属性/自定义属性变化时）
+kz_invoke target=@static:Rightware.Kanzi.Tool.Logic.Project.KanziCommands method=get_RefreshPropertyEditor args=[]  # → @objY
+kz_invoke target=@objY method=Execute args=["@null"]
+
+# 5. 截图前 → 刷 Preview
+kz_invoke target=@objN method=RestartPreview
+```
+
+> 💡 `SelectProjectItems`（定位）与 `UpdateProjectExplorer`（刷新）区别：前者选中并滚动到目标项（副作用会刷新显示）；后者是工程树的专用刷新命令。**创建后两者都建议执行**（先定位再刷新）。
+
+## 相关
+
+- 其余 Commands 方法（SaveProject/ExportBinary/StartPreview 等）见 `kanzi-save-export`。
+- 截图流程见 `kanzi-screenshot`。

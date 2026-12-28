@@ -4,6 +4,7 @@ description: How to translate official AI Assistant tools (create_node, set_prop
 tags: [tool-mapping, version-branching, kz_tools, official-tools, skills, 3.9, 4.1, compatibility, 工具映射, 版本共存]
 source: [curated]
 kanzi_version: "3.9.9 / 4.1.1"
+version: common
 ---
 
 # 工具与 Skill 映射：3.9.x 插件模式 ↔ 4.1.x 官方模式
@@ -47,8 +48,8 @@ kanzi_version: "3.9.9 / 4.1.1"
 | `delete_node(node_path)` | `kz_delete_node(node_path)` | kanzi-node-create | 一致 |
 | `get_selected_item()` | `kz_get_node_tree`（看选中）或 kz_invoke | kanzi-node-create | 插件无独立选中工具，用 kz_invoke 调选中 API 或先取节点树 |
 | `get_kind(node_path)` | `kz_invoke` GetTypeName / 类型探测 | kanzi-type-probe（kz_type_probe） | 插件用 kz_type_probe 探测类型，或 kz_invoke 读类型 |
-| `import_3d_asset(...)` | `kz_invoke` ImportAsset3DSourceFile | kanzi-node-create / kanzi-asset-create | 导入流程见 _02_task_recipes/import-3d-asset.md（翻译后执行） |
-| `import_image(...)` | `kz_invoke` ImportImages | kanzi-asset-create | 见 _02_task_recipes/import-image-workflow.md |
+| `import_3d_asset(...)` | `kz_invoke` ImportAsset3DSourceFile | kanzi-node-create / kanzi-asset-create | 导入流程见 versions/4.1.x/_02_task_recipes/import-3d-asset.md（翻译后执行） |
+| `import_image(...)` | `kz_invoke` ImportImages | kanzi-asset-create | 见 versions/4.1.x/_02_task_recipes/import-image-workflow.md |
 | `rename_node(...)` / `reparent_node(...)` / `reorder_child_nodes(...)` | `kz_invoke` RenameProjectItem / ReparentProjectItem / ReorderChildNodes | kanzi-node-create | 与官方同源命令，kz_invoke 直接调 |
 | `set_preprocessor_definition` | `kz_invoke` SetPreprocessorDefinition | kanzi-shader | — |
 
@@ -59,7 +60,7 @@ kanzi_version: "3.9.9 / 4.1.1"
 | `create_node(node_type="Scene", ...)` 等特殊类型 | 若插件 kz_create_node 不支持该类型 → `kz_invoke CreateProjectItem<T>`（见 kanzi-node-create 的"插件节点"章节） |
 | `create_material_type_with_shaders` | kanzi-shader 的完整三层流程（MaterialType + shader + 属性绑定） |
 | `create_shader_graph` 的复杂节点（Math 运算等） | 官方 Shader Graph 节点集是封闭的（_05_error_corrections 有坑文档）；插件用 kz_invoke SetShaderGraphModel 传 JSON |
-| `batch_*`（官方批量事务） | 插件相同机制：BeginBatchModification/CommitBatchModification 经 kz_invoke（_06_best_practices/batch-tools-usage.md） |
+| `batch_*`（官方批量事务） | 插件相同机制：BeginBatchModification/CommitBatchModification 经 kz_invoke（versions/4.1.x/_06_best_practices/batch-tools-usage.md） |
 | `get_stored_result` / `read_stored_result` / `search_stored_result` | 插件 `kz_fetch_result`（读外置结果文件） |
 
 ## 3. 参数差异速查（最容易错的地方）
@@ -93,4 +94,4 @@ kanzi_version: "3.9.9 / 4.1.1"
 - `create_node` 的类型名**必须**翻译成插件类型名（Button 2D→Button2D）。
 - 属性名尽量用插件面板名 / 高频属性表，官方属性名可能不同（见 kanzi-properties-highfreq）。
 - Shader 相关：preprocessor 值必须是整数；Math 节点集是封闭的（官方文档即坑，见 _05_error_corrections）。
-- 视觉相似 ≠ 实现相同：配方给的"看起来一样"的效果，要按 skill 的规范实现（_05_error_corrections/visual-similarity-requires-evidence.md）。
+- 视觉相似 ≠ 实现相同：配方给的"看起来一样"的效果，要按 skill 的规范实现（versions/4.1.x/_05_error_corrections/visual-similarity-requires-evidence.md）。

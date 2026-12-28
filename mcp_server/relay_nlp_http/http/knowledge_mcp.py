@@ -38,12 +38,13 @@ def set_logger(logger):
 TOOLS = [
     {
         "name": "query_knowledge",
-        "description": "在知识库中检索与问题最相关的文档片段（BGE-M3 中英双语语义检索，官方 108 篇 + 中文文件）。返回片段+引用(分类/文件名)。语义检索分数过低时自动 BM25 兜底。",
+        "description": "在知识库中检索与问题最相关的文档片段（BGE-M3 中英双语语义检索，官方 108 篇 + 中文文件 + versions/ 版本化知识）。返回片段+引用(分类/文件名)。语义检索分数过低时自动 BM25 兜底。",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "query": {"type": "string", "description": "检索问题（中英文均可）"},
-                "top_k": {"type": "integer", "description": "返回条数（默认 5，最大 10）"}
+                "top_k": {"type": "integer", "description": "返回条数（默认 5，最大 10）"},
+                "version": {"type": "string", "description": "按版本过滤（可选）：3.9.x=插件模式操作知识；4.1.x=官方 AI Assistant 模式；common=公共属性/指南；plugin=插件文档；空=全部版本混合检索"}
             },
             "required": ["query"]
         }
@@ -108,6 +109,7 @@ class KnowledgeIndex:
                     "category": cat,
                     "text": text,
                     "mtime": md.stat().st_mtime if hasattr(md.stat(), "st_mtime") else 0,
+                    "version": _front_version(text, rel),
                 }
                 docs.append(doc)
                 by_name[rel] = doc
@@ -281,7 +283,7 @@ class KnowledgeSearch:
             if log:
                 log.info(f"🔨 索引完成 ({time.time()-t0:.1f}s, {len(docs)} 篇)")
 
-    def search(self, query: str, top_k: int = 5) -> list[dict]:
+    def search(self, query: str, top_k: int = 5, version: str = "") -> list[dict]:
         import numpy as np  # noqa: PLC0415
         qvec = np.array(self.embedder.embed([query])[0], dtype="float32")
         if self.vecs is None or len(self.docs_snapshot) == 0:
@@ -289,26 +291,33 @@ class KnowledgeSearch:
                 log.warning("⚠️ 检索被跳过：向量索引未就绪，请先在 deployer 创建索引")
             return []
         scores = self.vecs @ qvec  # 已归一化 → 余弦
-        order = np.argsort(-scores)[:top_k]
+        order = np.argsort(-scores)
         results = []
         for i in order:
             doc = self.docs_snapshot[i]
+            if version and doc.get("version") != version:
+                continue
             snippet = _snippet(doc["text"])
             results.append({
                 "score": round(float(scores[i]), 4),
                 "name": doc["name"],
                 "category": doc["category"],
+                "version": doc.get("version", ""),
                 "snippet": snippet,
             })
+            if len(results) >= top_k:
+                break
         return results
 
-    def bm25(self, query: str, top_k: int = 5) -> list[dict]:
+    def bm25(self, query: str, top_k: int = 5, version: str = "") -> list[dict]:
         """BM25 兜底：中文按字切分 + 英文按词切分。"""
         terms = _tokenize(query)
         if not terms:
             return []
         scored = []
         for doc in self.index.all():
+            if version and doc.get("version") != version:
+                continue
             text = doc["text"].lower()
             # 简化 BM25: 命中词数加权（文档短权重高）
             hits = sum(1 for t in terms if t in text)
@@ -317,6 +326,7 @@ class KnowledgeSearch:
                     "score": round(hits / max(1, len(doc["text"]) // 2000), 4),
                     "name": doc["name"],
                     "category": doc["category"],
+                    "version": doc.get("version", ""),
                     "snippet": _snippet(doc["text"]),
                 })
         scored.sort(key=lambda x: -x["score"])
@@ -338,6 +348,43 @@ def _tokenize(text: str) -> list[str]:
 def _snippet(text: str, max_chars: int = 900) -> str:
     text = re.sub(r"\n{3,}", "\n\n", text).strip()
     return text[:max_chars] + ("..." if len(text) > max_chars else "")
+
+
+def _front_version(text: str, name: str = "") -> str:
+    """从 front matter 解析版本标记。
+
+    优先级：目录名推断（versions/zh 新结构） > 显式 version 字段 > kanzi_version 字段。
+    返回: "3.9.x" / "4.1.x" / "common" / "plugin" / ""（未知）
+    """
+    # 目录名推断（versions/ 新结构）——最可靠，插件区独立不参与版本判定
+    if name.startswith("versions/3.9.x/"):
+        return "3.9.x"
+    if name.startswith("versions/4.1.x/"):
+        return "4.1.x"
+    if name.startswith("versions/common/"):
+        return "common"
+    if name.startswith("versions/plugins/") or name.startswith("zh/"):
+        return "plugin"
+    # 旧结构：官方 docs 目录默认 4.1.x
+    if name.startswith("_02_task_recipes/") or name.startswith("_03_domain_concepts/") \
+       or name.startswith("_04_project_patterns/") or name.startswith("_05_error_corrections/") \
+       or name.startswith("_06_best_practices/") or name.startswith("_07_render_effects/"):
+        return "4.1.x"
+    m = re.search(r"^---\s*\n(.*?)\n---", text, flags=re.S)
+    if m:
+        fm = m.group(1)
+        mv = re.search(r"^version:\s*([^\n]+)", fm, flags=re.M)
+        if mv:
+            return mv.group(1).strip().strip('"').strip("'")
+        mk = re.search(r"^kanzi_version:\s*([^\n]+)", fm, flags=re.M)
+        if mk:
+            v = mk.group(1).strip().strip('"').strip("'")
+            if v.startswith("3.9"):
+                return "3.9.x"
+            if v.startswith("4.1") or v.startswith("4.0") or v.startswith("4."):
+                return "4.1.x"
+            return v
+    return ""
 
 
 # ── MCP Handler ─────────────────────────────────────────────────
@@ -389,7 +436,8 @@ class KnowledgeMcpHandler:
                 result = self._categories()
             elif name == "query_knowledge":
                 result = self._query(str(args.get("query", "")),
-                                     int(args.get("top_k", 5) or 5))
+                                     int(args.get("top_k", 5) or 5),
+                                     str(args.get("version", "") or ""))
             elif name == "get_knowledge_doc":
                 result = self._get_doc(str(args.get("name", "")),
                                        int(args.get("max_chars", 32000) or 32000))
@@ -454,17 +502,17 @@ class KnowledgeMcpHandler:
                 "docs": self._rebuild_docs}
 
 
-    def _query(self, query: str, top_k: int) -> dict:
+    def _query(self, query: str, top_k: int, version: str = "") -> dict:
         if not query.strip():
             return {"ok": False, "error": "query 不能为空"}
         top_k = max(1, min(top_k, 10))
         if self.search.vecs is None or not self.search.docs_snapshot:
             return {"ok": False, "error": "向量索引未就绪，请先在 deployer 知识库管理中创建索引（rebuild_knowledge_index）",
                     "mode": "no-index"}
-        semantic = self.search.search(query, top_k)
+        semantic = self.search.search(query, top_k, version=version)
         # 语义分数过低(阈值) → BM25 兜底（官方设计：ONNX + BM25）
         if not semantic or max(r["score"] for r in semantic) < 0.35:
-            fallback = self.search.bm25(query, top_k)
+            fallback = self.search.bm25(query, top_k, version=version)
             if fallback:
                 return {"ok": True, "mode": "bm25", "results": fallback}
         return {"ok": True, "mode": "semantic", "results": semantic}
@@ -482,6 +530,7 @@ class KnowledgeMcpHandler:
             else:
                 return {"ok": False, "error": f"未找到文档: {name}"}
         return {"ok": True, "name": doc["name"], "category": doc["category"],
+                "version": doc.get("version", ""),
                 "content": doc["text"][:max_chars]}
 
     @staticmethod

@@ -236,12 +236,14 @@ def do_deploy(cfg: dict, paths, tag: str = "", progress=None, do_build: bool = T
     except Exception as e:                                  # noqa: BLE001
         return False, f"同步知识库失败: {e}"
 
-    # ── 7.5.2 同步 skill 源（源码仓库 kanzi-all-skills-intranet → data/skills）──
-    # skill 源在源码 mcp_server/kanzi-all-skills-intranet/（git 管理）；运行实例
-    # data/skills/ 由 http 组件 --skills-dir 读取（/kanzi_skill_mcp 端点）。
+    # ── 7.5.2 同步 skill 源（源码仓库 kanzi-all-skills-active → data/skills）──
+    # skill 源在源码 mcp_server/kanzi-all-skills-active/（git 管理，2026-12-28 起
+    # 为「当前生效」skill 集合：流程类 + 知识库导航；操作类已入知识库 versions/）；
+    # 运行实例 data/skills/ 由 http 组件 --skills-dir 读取（/kanzi_skill_mcp 端点）。
+    # kanzi-all-skills-intranet 保持冻结不变（历史存档，不再部署同步）。
     # 部署时全量同步（覆盖同名 skill，保留 deployer 网页额外上传的 skill）。
     try:
-        src_skills = paths.src / "mcp_server/kanzi-all-skills-intranet"
+        src_skills = paths.src / "mcp_server/kanzi-all-skills-active"
         if src_skills.exists():
             import shutil as _sh
             paths.skills.mkdir(parents=True, exist_ok=True)
@@ -252,7 +254,7 @@ def do_deploy(cfg: dict, paths, tag: str = "", progress=None, do_build: bool = T
                     if dst_child.exists():
                         _sh.rmtree(dst_child, ignore_errors=True)
                     _sh.copytree(child, dst_child)
-            rep("conf", "skill 已同步 (kanzi-all-skills-intranet → data/skills)", 87)
+            rep("conf", "skill 已同步 (kanzi-all-skills-active → data/skills)", 87)
     except Exception as e:                                  # noqa: BLE001
         return False, f"同步 skill 失败: {e}"
 
