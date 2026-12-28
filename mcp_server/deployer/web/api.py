@@ -691,13 +691,18 @@ def knowledge_rebuild(ctx, body: dict) -> tuple:
             if not start.get("ok"):
                 task.done(False, start.get("error", "重建启动失败"))
                 return
-            # 轮询状态直到 done/error（rebuild 后台跑，可能数分钟）
+            # 轮询状态直到 done/error（rebuild 后台跑，220 篇可能 30 分钟以上；
+            # 2026-12-28 老隋要求：去掉超时限制，无限等直到完成，加索引才方便）
             import time as _time
-            poll = 0
-            while poll < 1800:  # 最多等 30 分钟
+            while True:
                 _time.sleep(3)
-                poll += 3
-                st = _mcp_call("get_rebuild_status")
+                try:
+                    st = _mcp_call("get_rebuild_status")
+                except Exception as _e:                      # noqa: BLE001
+                    # 网关可能正在重启/瞬断：rebuild 在网关后台线程跑，
+                    # 状态不会丢，稍后重试即可，不能把整个任务判死
+                    task.update("build", f"索引重建中 … (网关暂不可达: {_e})", 10)
+                    continue
                 state = st.get("state", "")
                 msg = st.get("message", "")
                 if state == "done":
@@ -708,7 +713,6 @@ def knowledge_rebuild(ctx, body: dict) -> tuple:
                     return
                 if state == "running":
                     task.update("build", f"索引重建中 … ({msg})", 10)
-            task.done(False, "重建超时（30 分钟），请查看网关日志")
         except Exception as e:                               # noqa: BLE001
             task.done(False, f"无法连接 http 网关 {url}: {e}")
 
