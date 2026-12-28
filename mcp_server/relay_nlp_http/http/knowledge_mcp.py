@@ -67,7 +67,12 @@ TOOLS = [
     },
     {
         "name": "rebuild_knowledge_index",
-        "description": "重建知识库向量索引（扫描全部 .md 重新嵌入）。新文件加入后调用；http 启动时也会自动重建。",
+        "description": "重建知识库向量索引（扫描全部 .md 重新嵌入，后台异步执行，立即返回）。完成后用 get_rebuild_status 查询结果。",
+        "inputSchema": {"type": "object", "properties": {}}
+    },
+    {
+        "name": "get_rebuild_status",
+        "description": "查询知识库索引重建状态（idle/running/done/error）与结果。",
         "inputSchema": {"type": "object", "properties": {}}
     },
 ]
@@ -177,9 +182,14 @@ class BgeM3Embedder:
             return []
         import numpy as np  # noqa: PLC0415
         results = []
+        has_batch = hasattr(self.tokenizer, "encode_batch")
         for i in range(0, len(texts), batch_size):
             batch = texts[i:i + batch_size]
-            enc = self.tokenizer.encode_batch(batch, add_special_tokens=True)
+            if has_batch:
+                enc = self.tokenizer.encode_batch(batch, add_special_tokens=True)
+            else:
+                # tokenizers>=1.0 移除了 encode_batch，逐条 encode
+                enc = [self.tokenizer.encode(t, add_special_tokens=True) for t in batch]
             ids = []
             masks = []
             for e in enc:
@@ -332,6 +342,11 @@ class KnowledgeMcpHandler:
             self.index, self.embedder,
             index_file or (self.kb_dir / "index" / "embeddings.json"))
         self.lock = threading.Lock()
+        # ── rebuild 异步化：后台线程跑长任务，不阻塞网关事件循环 ──
+        self._rebuild_thread = None
+        self._rebuild_state = "idle"  # idle | running | done | error
+        self._rebuild_message = ""
+        self._rebuild_docs = 0
 
     def handle(self, req: dict) -> dict:
         if not isinstance(req, dict) or "method" not in req:
@@ -369,10 +384,9 @@ class KnowledgeMcpHandler:
                 result = self._get_doc(str(args.get("name", "")),
                                        int(args.get("max_chars", 32000) or 32000))
             elif name == "rebuild_knowledge_index":
-                with self.lock:
-                    self.index._scan()
-                    self.search.rebuild()
-                result = {"ok": True, "docs": len(self.index.all())}
+                result = self._start_rebuild()
+            elif name == "get_rebuild_status":
+                result = self._rebuild_status()
             else:
                 return self._error(-32602, f"未知工具: {name}", req)
         except Exception as e:                               # noqa: BLE001
@@ -390,6 +404,41 @@ class KnowledgeMcpHandler:
         return {"ok": True, "categories": [
             {"name": k, "count": v} for k, v in sorted(cats.items())],
             "total": len(self.index.all())}
+
+    def _start_rebuild(self) -> dict:
+        """异步启动索引重建（后台线程，立即返回，不阻塞网关事件循环）。
+        完成后可轮询 get_rebuild_status 获取结果。"""
+        if self._rebuild_state == "running":
+            return {"ok": False, "error": "索引重建已在进行中", "state": "running"}
+
+        def _worker():
+            try:
+                with self.lock:
+                    self.index._scan()
+                    self.search.rebuild()
+                self._rebuild_state = "done"
+                self._rebuild_docs = len(self.index.all())
+                self._rebuild_message = f"索引重建完成: {self._rebuild_docs} 篇"
+            except Exception as e:                       # noqa: BLE001
+                self._rebuild_state = "error"
+                self._rebuild_message = str(e)
+                if log:
+                    log.error(f"❌ 索引重建失败: {e}")
+
+        self._rebuild_state = "running"
+        self._rebuild_message = "索引重建中 ..."
+        self._rebuild_docs = 0
+        self._rebuild_thread = threading.Thread(target=_worker, daemon=True)
+        self._rebuild_thread.start()
+        return {"ok": True, "state": "running", "message": "索引重建已启动（后台执行）",
+                "docs": len(self.index.all())}
+
+    def _rebuild_status(self) -> dict:
+        """查询索引重建进度/结果。"""
+        return {"ok": True, "state": self._rebuild_state,
+                "message": self._rebuild_message,
+                "docs": self._rebuild_docs}
+
 
     def _query(self, query: str, top_k: int) -> dict:
         if not query.strip():

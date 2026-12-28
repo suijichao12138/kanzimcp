@@ -9,6 +9,7 @@ import os
 import re
 import subprocess
 import sys
+import urllib.request
 from pathlib import Path
 
 from core import config as cfgmod, gitops
@@ -654,7 +655,8 @@ def knowledge_status(ctx) -> tuple:
 
 
 def knowledge_rebuild(ctx, body: dict) -> tuple:
-    """POST /api/knowledge/rebuild — 手动重建向量索引（长任务）。"""
+    """POST /api/knowledge/rebuild — 后台异步重建向量索引（长任务）。
+    rebuild 本身异步执行（网关线程池+后台线程），这里轮询 get_rebuild_status 直到完成。"""
     if tasks.any_running():
         return _err("已有任务在执行中，请等它结束", 409)
     base = _http_gateway_base(ctx)
@@ -667,31 +669,51 @@ def knowledge_rebuild(ctx, body: dict) -> tuple:
         u0 = users[0]
         username = u0.get("name", "") if isinstance(u0, dict) else str(u0)
 
+    def _mcp_call(name: str, args: dict = None) -> dict:
+        payload = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                   "params": {"name": name, "arguments": args or {}}}
+        req = urllib.request.Request(
+            url, data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json",
+                     "X-Kanzi-User": username}, method="POST")
+        resp = json.loads(urllib.request.urlopen(req, timeout=15).read().decode("utf-8"))
+        if "error" in resp:
+            raise RuntimeError(str(resp["error"]))
+        return resp.get("result", {}).get("structuredContent", {})
+
     def job(task):
         if not username:
             task.done(False, "http 网关白名单无用户：请在配置里添加 http 白名单用户后重试")
             return
-        task.update("build", "发送重建指令到 http 网关 …", 10)
-        payload = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
-                   "params": {"name": "rebuild_knowledge_index", "arguments": {}}}
         try:
-            import urllib.request
-            req = urllib.request.Request(
-                url, data=json.dumps(payload).encode("utf-8"),
-                headers={"Content-Type": "application/json",
-                         "X-Kanzi-User": username}, method="POST")
-            resp = json.loads(urllib.request.urlopen(req, timeout=15).read().decode("utf-8"))
+            task.update("build", "发送重建指令到 http 网关 …", 5)
+            start = _mcp_call("rebuild_knowledge_index")
+            if not start.get("ok"):
+                task.done(False, start.get("error", "重建启动失败"))
+                return
+            # 轮询状态直到 done/error（rebuild 后台跑，可能数分钟）
+            import time as _time
+            poll = 0
+            while poll < 1800:  # 最多等 30 分钟
+                _time.sleep(3)
+                poll += 3
+                st = _mcp_call("get_rebuild_status")
+                state = st.get("state", "")
+                msg = st.get("message", "")
+                if state == "done":
+                    task.done(True, msg or f"索引重建完成: {st.get('docs', '?')} 篇")
+                    return
+                if state == "error":
+                    task.done(False, f"重建失败: {msg}")
+                    return
+                if state == "running":
+                    task.update("build", f"索引重建中 … ({msg})", 10)
+            task.done(False, "重建超时（30 分钟），请查看网关日志")
         except Exception as e:                               # noqa: BLE001
             task.done(False, f"无法连接 http 网关 {url}: {e}")
-            return
-        if "error" in resp:
-            task.done(False, f"重建失败: {resp['error']}")
-            return
-        res = resp.get("result", {}).get("structuredContent", {})
-        if res.get("ok"):
-            task.done(True, f"索引重建完成: {res.get('docs', '?')} 篇")
-        else:
-            task.done(False, res.get("error", "重建失败"))
+
+    t = tasks.start("knowledge", "重建知识库索引", job)
+    return _ok(t.to_dict())
 
     t = tasks.start("knowledge", "重建知识库索引", job)
     return _ok(t.to_dict())

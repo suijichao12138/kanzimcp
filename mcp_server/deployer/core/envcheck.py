@@ -59,6 +59,37 @@ def check_all(python_exe: str = "python", pyinstaller: str = "pyinstaller") -> d
     ok3, detail3 = _probe(["git", "--version"])
     items.append({"name": "git", "ok": ok3, "detail": detail3, "required": True})
 
+    # ── http 组件 Python 包依赖（知识库 BGE-M3 / onnxruntime / tokenizers）──
+    # 这些是最近新增的运行时依赖，pyinstaller 编译时不校验版本，缺了/版本错
+    # 会编译成功但运行时直接崩（如 tokenizers 1.x 移除了 encode API）。
+    # 一键部署前必须确认编译机 python 具备，否则 http exe 打包后不可用。
+    ok4, detail4 = _probe([python_exe, "-c",
+                           "import onnxruntime; print(onnxruntime.__version__)"])
+    items.append({"name": "onnxruntime", "ok": ok4,
+                  "detail": f"{detail4}" if ok4 else detail4, "required": True})
+
+    ok5, detail5 = _probe([python_exe, "-c", "import numpy; print(numpy.__version__)"])
+    items.append({"name": "numpy", "ok": ok5,
+                  "detail": f"{detail5}" if ok5 else detail5, "required": True})
+
+    # tokenizers：必须可导入且版本 < 1.0（1.x 移除了 encode/encode_batch API，知识库必崩）
+    ok6, detail6 = _probe([python_exe, "-c",
+                           "import tokenizers; print(tokenizers.__version__)"])
+    tk_ok = ok6
+    tk_detail = detail6
+    if ok6:
+        try:
+            ver = detail6.strip()
+            major = int(ver.split(".")[0])
+            if major >= 1:
+                tk_ok = False
+                tk_detail = f"{ver} 不兼容：tokenizers 1.x 移除了 encode/encode_batch API（知识库必崩），请降级 pip install tokenizers==0.21.1"
+        except Exception:                                   # noqa: BLE001
+            tk_ok = False
+            tk_detail = f"版本无法解析: {detail6}"
+    items.append({"name": "tokenizers(<1.0)", "ok": tk_ok, "detail": tk_detail,
+                  "required": True})
+
     # 必需项全通过才算具备编译条件
     ready = all(i["ok"] for i in items if i["required"])
     return {"ok": ready, "items": items}

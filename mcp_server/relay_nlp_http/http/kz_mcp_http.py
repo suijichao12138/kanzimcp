@@ -921,7 +921,9 @@ class HttpMcpServer:
                                                                 "message": msg},
                                                       "id": None}))
                     return
-                resp = self.knowledge_mcp.handle(req)
+                # knowledge 处理在线程池执行：rebuild 是长任务（全量 embedding 数分钟），
+                # 同步跑在事件循环会卡死整个网关（插件连接/其他 MCP 全超时）。
+                resp = await asyncio.to_thread(self.knowledge_mcp.handle, req)
             else:
                 resp = await self._handle_jsonrpc(req, username)
             if resp is None:
