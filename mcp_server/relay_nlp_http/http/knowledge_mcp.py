@@ -171,19 +171,23 @@ class BgeM3Embedder:
         if log:
             log.info(f"🧠 模型加载完成 ({time.time()-t0:.1f}s)")
 
-    def embed(self, texts: list[str], max_len: int = 2048, batch_size: int = 16) -> "list[list[float]]":
+    def embed(self, texts: list[str], max_len: int = 2048, batch_size: int = 4,
+              progress_cb=None) -> "list[list[float]]":
         """BGE-M3 无指令模式嵌入（检索用，query 和文档同空间）。
 
         max_len 限制序列长度（防 attention 矩阵爆炸：seq 8192 × 大 batch 时
         Q@K^T 请求 463GB 内存；2048 足够文档语义）。
-        batch_size 分批嵌入，控制峰值内存。
+        batch_size 分批嵌入，控制峰值内存（默认 4，部署机小内存也能跑；
+        之前 16 在重建全量索引时 bad allocation OOM）。
+        progress_cb(done, total) 可选回调，每批完成后调用（供 rebuild 报告进度）。
         """
         if not texts:
             return []
         import numpy as np  # noqa: PLC0415
         results = []
         has_batch = hasattr(self.tokenizer, "encode_batch")
-        for i in range(0, len(texts), batch_size):
+        total = len(texts)
+        for i in range(0, total, batch_size):
             batch = texts[i:i + batch_size]
             if has_batch:
                 enc = self.tokenizer.encode_batch(batch, add_special_tokens=True)
@@ -207,6 +211,8 @@ class BgeM3Embedder:
             outs = self.session.run(target, ort_inputs)
             vec = outs[0] if isinstance(outs, (list, tuple)) else outs
             results.extend(vec.tolist())
+            if progress_cb:
+                progress_cb(min(i + len(batch), total), total)
         arr = np.array(results, dtype="float32")
         norms = np.linalg.norm(arr, axis=1, keepdims=True)
         return (arr / np.maximum(norms, 1e-9)).tolist()
@@ -246,7 +252,7 @@ class KnowledgeSearch:
         if log:
             log.info("⚠️ 向量索引未就绪（无缓存或文档已变更），等待手动创建索引（deployer 知识库管理）")
 
-    def rebuild(self):
+    def rebuild(self, progress_cb=None):
         with self.lock:
             docs = self.index.all()
             if not docs:
@@ -256,7 +262,7 @@ class KnowledgeSearch:
                 log.info(f"🔨 重建向量索引: {len(docs)} 篇 ...")
             t0 = time.time()
             texts = [d["text"][:12000] for d in docs]  # 超长截断防 OOM
-            vecs = self.embedder.embed(texts)
+            vecs = self.embedder.embed(texts, progress_cb=progress_cb)
             import numpy as np  # noqa: PLC0415
             self.vecs = np.array(vecs, dtype="float32")
             self.docs_snapshot = docs
@@ -415,7 +421,11 @@ class KnowledgeMcpHandler:
             try:
                 with self.lock:
                     self.index._scan()
-                    self.search.rebuild()
+                    self.search.rebuild(
+                        progress_cb=lambda done, total: (
+                            setattr(self, "_rebuild_message",
+                                    f"索引重建中 ({done}/{total} 篇)")
+                        ))
                 self._rebuild_state = "done"
                 self._rebuild_docs = len(self.index.all())
                 self._rebuild_message = f"索引重建完成: {self._rebuild_docs} 篇"
