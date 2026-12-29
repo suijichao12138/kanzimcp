@@ -433,7 +433,7 @@ class MultiRelay:
                     else:
                         await self._send_safe(ws, json.dumps({
                             "type": "error",
-                            "text": "没有可用的 Chat Worker，请先启动 nlp_worker.py"
+                            "text": "没有可用的 AI 助手，请先启动 AI 服务"
                         }, ensure_ascii=False))
                 else:
                     await self._send_safe(ws, json.dumps({
@@ -466,7 +466,7 @@ class MultiRelay:
 
         # 通知 nlp_client worker 在线
         await self._push_to_nlp(name, {
-            "type": "worker_online", "text": "Chat Worker 已连接"
+            "type": "worker_online", "text": "AI 助手已连接"
         })
 
         try:
@@ -499,7 +499,7 @@ class MultiRelay:
             log.warning(f"🔌 [{name}] NLP Worker 断开")
             self._detach(ch, "nlp_worker", conn)
             await self._push_to_nlp(name, {
-                "type": "worker_disconnected", "text": "Chat Worker 已断开"
+                "type": "worker_disconnected", "text": "AI 助手已断开"
             })
             self._cleanup(name)
 

@@ -31,6 +31,7 @@ namespace KzMCPChatPlugin
         public string ApiKey { get; set; } = "";
         public string Endpoint { get; set; } = "";             // 空 = 用 provider 默认
         public string SystemPrompt { get; set; } = "";         // 人设（远程配置 agent.system_prompt）
+        public string SkillContext { get; set; } = "";         // 技能内容（远程配置 agent.main_skills 对应 skill 全文拼接，经 kanzi-skill-mcp 拉取）
 
         // ── 会话状态 ──
         private readonly string _sessionDir;                   // <工程>\kanzi-ai\sessions\
@@ -86,6 +87,20 @@ namespace KzMCPChatPlugin
             }
         }
 
+        /// <summary>拼接完整系统提示：人设 + 已加载技能（技能内容在后，供 LLM 按需参考）。</summary>
+        private string BuildSystemPrompt()
+        {
+            var sb = new System.Text.StringBuilder();
+            if (!string.IsNullOrEmpty(SystemPrompt)) sb.Append(SystemPrompt);
+            if (!string.IsNullOrEmpty(SkillContext))
+            {
+                if (sb.Length > 0) sb.Append("\n\n");
+                sb.Append("===== 已加载技能（执行 Kanzi 操作前先通读相关技能全文，严格按其步骤执行）=====\n");
+                sb.Append(SkillContext);
+            }
+            return sb.ToString();
+        }
+
         private string ResolveEndpoint()
         {
             if (!string.IsNullOrEmpty(Endpoint))
@@ -115,12 +130,25 @@ namespace KzMCPChatPlugin
                     return "⚠️ LLM 未初始化：请先在 config.json 配置 apikey/model";
             }
 
-            // 首次注入系统人设（远程配置 agent.system_prompt）
-            if (!string.IsNullOrEmpty(SystemPrompt) &&
-                !_history.Exists(m => m.Role == ChatRole.System))
+            // 首次注入系统人设（远程配置 agent.system_prompt + 技能上下文）
+            if (!_history.Exists(m => m.Role == ChatRole.System))
             {
-                _history.Insert(0, new ChatMessage(ChatRole.System, SystemPrompt));
-                FireLog("📋 已注入系统人设");
+                string sysText = BuildSystemPrompt();
+                if (!string.IsNullOrEmpty(sysText))
+                {
+                    _history.Insert(0, new ChatMessage(ChatRole.System, sysText));
+                    FireLog("📋 已注入系统人设" + (string.IsNullOrEmpty(SkillContext) ? "" : $" + 技能 {SkillContext.Length} 字符"));
+                }
+            }
+            else if (!string.IsNullOrEmpty(SkillContext))
+            {
+                // 人设已注入但技能后到（MCP 聚合是异步的）：就地更新系统消息，追加技能内容
+                var sys = _history.Find(m => m.Role == ChatRole.System);
+                if (sys != null)
+                {
+                    sys.Text = BuildSystemPrompt();
+                    FireLog("📋 已追加技能上下文");
+                }
             }
 
             _history.Add(new ChatMessage(ChatRole.User, userText));

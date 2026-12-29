@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-feishu_bridge.py — 飞书 ↔ Kanzi nlp_worker(copilot) 桥（v3: 多 bot + 热更新）
+feishu_bridge.py — 飞书 ↔ Kanzi AI 助手桥（v3: 多 bot + 热更新）
 
 一个桥进程管理多个飞书机器人，每个机器人独立连各自的 relay 通道，
-进而连通各自的 nlp_worker/copilot/Kanzi。
+进而连通各自的 AI 助手/Kanzi。
 
 架构:
     [用户A] → 机器人A(App_A) ─┐
@@ -14,8 +14,8 @@ feishu_bridge.py — 飞书 ↔ Kanzi nlp_worker(copilot) 桥（v3: 多 bot + �
             │          + 各自 relay 通道(nlp_client 角色)
             │          + 各自 HTTP 文件服务端口 + inbox
             ▼
-    [relay_multi(58080)] 通道A ←→ nlp_worker_A ←→ copilot_A ←→ kz_mcp_http_A ←→ Kanzi_A
-                         通道B ←→ nlp_worker_B ←→ ...            ←→ Kanzi_B
+    [relay_multi(58080)] 通道A ←→ 助手_A ←→ AI_A ←→ kz_mcp_http_A ←→ Kanzi_A
+                         通道B ←→ 助手_B ←→ ...            ←→ Kanzi_B
                          ...
 
 热更新: 定期(默认 3s)重读 feishu_config.json 的 bots 列表, diff 后:
@@ -47,7 +47,7 @@ feishu_bridge.py — 飞书 ↔ Kanzi nlp_worker(copilot) 桥（v3: 多 bot + �
     - 每个 bot 连各自独立通道(relay_url 路径段), 不能共用同一通道
       (relay 每条通道只允许 1 个 nlp_client, 共用会把别人踢掉)。
     - 每个 bot 的 http_port 必须全局唯一(文件服务用端口路由回对应机器人)。
-    - 与对应 nlp_worker_acp 必须同通道; nlp_worker 的 --bridge-http 指向该 bot 的 http_port。
+    - 与对应 AI 执行器必须同通道; 执行器的 --bridge-http 指向该 bot 的 http_port。
 """
 
 import argparse
@@ -134,7 +134,7 @@ class RelayNlpClient:
             await asyncio.sleep(3)
 
     async def send_user_message(self, text: str):
-        """把飞书消息作为 user_message 发给 nlp_worker(copilot)。"""
+        """把飞书消息作为 user_message 发给 AI 助手。"""
         ws = self.ws
         if not ws:
             log.warning(f"⚠️ [{self.bot_name}] 中继未连接, 消息未发送")
@@ -237,7 +237,7 @@ class Bridge:
             self._done_event.set()
         elif msg_type == "thinking":
             t = str(msg.get("text", ""))
-            log.info(f"[{self.bot_name}] copilot thinking: {t[:120]}")
+            log.info(f"[{self.bot_name}] AI thinking: {t[:120]}")
             if not self._thinking_sent and t.strip():
                 self._thinking_sent = True
                 await self._reply_feishu("🤖 思考中...")
@@ -245,14 +245,14 @@ class Bridge:
             log.info(f"[{self.bot_name}] {msg.get('text','')}")
         elif msg_type == "worker_online":
             # worker 上线：解掉可能的残留锁 + 提示用户已可用
-            log.info(f"[{self.bot_name}] copilot worker 在线")
+            log.info(f"[{self.bot_name}] AI worker 在线")
             self._reset_round_state()
-            await self._reply_feishu("✅ Copilot 已连接，可以继续发送指令")
+            await self._reply_feishu("✅ AI 助手已连接，可以继续发送指令")
         elif msg_type == "worker_disconnected":
             # worker 断开：必须解锁，否则 _busy 永远 True → 后续消息全被"请稍候"挡死
-            log.warning(f"[{self.bot_name}] copilot worker 断开，解锁并提示用户")
+            log.warning(f"[{self.bot_name}] AI worker 断开，解锁并提示用户")
             self._reset_round_state()
-            await self._reply_feishu("❌ Copilot 已断开，本轮已取消。请稍后重试（或等待自动重连）。")
+            await self._reply_feishu("❌ AI 助手已断开，本轮已取消。请稍后重试（或等待自动重连）。")
         elif msg_type == "error":
             # relay 侧错误(如 worker 不在线、消息格式错、未知类型): 必须回飞书,
             # 否则用户发消息后界面零反馈, 完全不知道出了什么事。
@@ -269,7 +269,7 @@ class Bridge:
             # 不再合并到 event 之前的旧滚动条（2026-10-22 老隋要求）。
             t = str(msg.get("text", ""))
             if t.strip():
-                log.info(f"[{self.bot_name}] copilot event: {t[:120]}")
+                log.info(f"[{self.bot_name}] AI event: {t[:120]}")
                 self._progress_msg_id = None
                 self._progress_open_id = None
                 self._progress_lines = []
@@ -279,7 +279,7 @@ class Bridge:
             # 单条 ·五行滚动编辑: 维持一条进度消息, 内容保留最近五行, 不刷屏。
             t = str(msg.get("text", ""))
             if t.strip():
-                log.info(f"[{self.bot_name}] copilot progress: {t[:120]}")
+                log.info(f"[{self.bot_name}] AI progress: {t[:120]}")
                 await self._reply_progress(t)
 
     async def _reply_feishu(self, text: str):
@@ -293,7 +293,7 @@ class Bridge:
         """解锁单会话互斥并清掉本轮状态。
 
         worker 上线/断开时必须调用：否则 _busy 永远为 True，
-        后续消息全被"⏳ Copilot 正在处理上一条指令"挡死。
+        后续消息全被"⏳ AI 助手正在处理上一条指令"挡死。
         """
         self._busy = False
         self._done_event.set()          # 唤醒可能正在 wait 的协程
@@ -337,7 +337,7 @@ class Bridge:
                     self._progress_msg_id = mid
                     self._progress_open_id = open_id
 
-    # ---- 主循环: 排空飞书指令队列, 转发给 copilot ----
+    # ---- 主循环: 排空飞书指令队列, 转发给 AI ----
     async def run(self):
         await self.relay.start()
         while not self._stopping:
@@ -373,7 +373,7 @@ class Bridge:
             _, open_id, text = item
 
             if self._busy:
-                await self._reply_feishu("⏳ Copilot 正在处理上一条指令, 请稍候...")
+                await self._reply_feishu("⏳ AI 助手正在处理上一条指令, 请稍候...")
                 continue
 
             self.last_sender = open_id
@@ -396,14 +396,14 @@ class Bridge:
             ok = await self.relay.send_user_message(text)
             if not ok:
                 _fb.cancel()
-                await self._reply_feishu(self._tag("❌ 中继未连接, 请确认 nlp_worker 是否已启动"))
+                await self._reply_feishu(self._tag("❌ 中继未连接, 请确认 AI 服务是否已启动"))
                 self._busy = False
                 continue
             try:
                 await asyncio.wait_for(self._done_event.wait(), timeout=36000)
             except asyncio.TimeoutError:
-                log.warning(f"⏱ [{self.bot_name}] copilot 回复超时(36000), 放行下一条")
-                await self._reply_feishu("⏳ Copilot 处理超时(10h), 请重试")
+                log.warning(f"⏱ [{self.bot_name}] AI 回复超时(36000), 放行下一条")
+                await self._reply_feishu("⏳ AI 助手处理超时(10h), 请重试")
             finally:
                 _fb.cancel()
                 self._busy = False
@@ -428,7 +428,7 @@ class Bridge:
             f"[FILE_DOWNLOAD]\n"
             f"url={url}\n"
             f"name={file_name}\n"
-            f"note=用户上传的文件已生成下载链接, 请下载到工作目录后直接回复保存路径, 无需通知 copilot"
+            f"note=用户上传的文件已生成下载链接, 请下载到工作目录后直接回复保存路径, 无需通知 AI"
         )
         self.last_sender = open_id
         self._busy = True
@@ -1372,7 +1372,7 @@ class BotManager:
 
 
 async def main():
-    parser = argparse.ArgumentParser(description="飞书 ↔ nlp_worker(copilot) 桥 v3(多 bot + 热更新)")
+    parser = argparse.ArgumentParser(description="飞书 ↔ AI 助手桥 v3(多 bot + 热更新)")
     parser.add_argument("--config", default="feishu_config.json", help="配置文件路径")
     parser.add_argument("--log-path", default=None,
                         help="日志文件路径(组件自己轮转, 10MB×5); 不传则只输出控制台")

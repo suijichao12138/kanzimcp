@@ -311,6 +311,39 @@ namespace KzMCPChatPlugin
 
                         // 注入工具到 LLM 会话（配置已完成）
                         Dispatcher.Invoke(() => _aiSession?.SetTools(tools));
+
+                        // ── 技能加载：按 agent.main_skills 从 kanzi-skill-mcp 拉取 skill 全文注入会话 ──
+                        if (config.MainSkills.Count > 0)
+                        {
+                            var skillClient = mcpClients.Find(c => c.Name == "kanzi-skill-mcp");
+                            if (skillClient == null)
+                            {
+                                Dispatcher.Invoke(() => AddSysMsg($"⚠️ main_skills 配置了 {config.MainSkills.Count} 个，但 mcp_servers 无 kanzi-skill-mcp，技能未加载"));
+                            }
+                            else
+                            {
+                                var skillSb = new StringBuilder();
+                                foreach (var skillName in config.MainSkills)
+                                {
+                                    var resp = await skillClient.CallAsync("get_skill",
+                                        new Dictionary<string, object> { ["name"] = skillName });
+                                    var content = ExtractSkillContent(resp);
+                                    if (!string.IsNullOrEmpty(content))
+                                    {
+                                        skillSb.AppendLine($"===== 技能：{skillName} =====");
+                                        skillSb.AppendLine(content);
+                                        skillSb.AppendLine();
+                                        Dispatcher.Invoke(() => AddSysMsg($"📚 skill {skillName}: {content.Length} 字符"));
+                                    }
+                                    else
+                                    {
+                                        Dispatcher.Invoke(() => AddSysMsg($"⚠️ skill {skillName} 拉取失败: {resp}"));
+                                    }
+                                }
+                                if (skillSb.Length > 0)
+                                    Dispatcher.Invoke(() => _aiSession?.SetSkillContext(skillSb.ToString()));
+                            }
+                        }
                     }
                     catch (Exception ex)
                     {
@@ -429,6 +462,20 @@ namespace KzMCPChatPlugin
                 }
             }
             catch (Exception ex) { AddErrMsg($"发送失败: {ex.Message}"); }
+        }
+
+        /// <summary>从 get_skill 返回文本提取 SKILL.md 内容（text 是 JSON 字符串，取 content 字段）。</summary>
+        private static string ExtractSkillContent(string resp)
+        {
+            try
+            {
+                var dict = ParseJson(resp);
+                return GetStr(dict, "content");
+            }
+            catch
+            {
+                return "";
+            }
         }
 
         /// <summary>获取当前工程目录（Kanzi ActiveProject 的工程文件所在目录）</summary>

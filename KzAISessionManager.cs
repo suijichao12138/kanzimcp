@@ -41,6 +41,13 @@ namespace KzMCPChatPlugin
             _llmSession.SetTools(tools);
         }
 
+        /// <summary>注入技能内容（MCP 聚合后按 main_skills 拉取，可随时更新；已提问过也会就地追加）。</summary>
+        public void SetSkillContext(string content)
+        {
+            _llmSession.SkillContext = content ?? "";
+            LogReceived?.Invoke($"📚 技能上下文已注入: {_llmSession.SkillContext.Length} 字符");
+        }
+
         /// <summary>配置 LLM（加载配置后调用）</summary>
         public void Configure(KzConfig config)
         {

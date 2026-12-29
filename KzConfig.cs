@@ -71,10 +71,23 @@ namespace KzMCPChatPlugin
                 parsed.Model = GetStr(root, "model") ?? parsed.Model;
                 parsed.Endpoint = GetStr(root, "endpoint") ?? parsed.Endpoint;
                 parsed.ApiKey = GetStr(root, "apikey", "apiKey", "APIKey", "api_key", "ApiKey", "key") ?? parsed.ApiKey;
+                // main_skills：本地 config.json 也可配置（数组）；远程配置优先，本地兜底
+                if (root.TryGetProperty("main_skills", out var ms) && ms.ValueKind == JsonValueKind.Array)
+                {
+                    var list = new List<string>();
+                    foreach (var item in ms.EnumerateArray())
+                    {
+                        var s = item.GetString();
+                        if (!string.IsNullOrEmpty(s)) list.Add(s);
+                    }
+                    if (list.Count > 0) parsed.MainSkills = list;
+                }
+
+
 
                 cfg.Merge(parsed);
                 string apiKeyState = string.IsNullOrEmpty(cfg.ApiKey) ? "(空)" : "(已设置 " + cfg.ApiKey.Length + " 字符)";
-                log?.Invoke("   [" + level + "] 解析成功: provider=" + cfg.Provider + ", model=" + cfg.Model + ", endpoint=" + (cfg.Endpoint ?? "") + ", apikey=" + apiKeyState);
+                log?.Invoke("   [" + level + "] 解析成功: provider=" + cfg.Provider + ", model=" + cfg.Model + ", endpoint=" + (cfg.Endpoint ?? "") + ", apikey=" + apiKeyState + ", main_skills=" + cfg.MainSkills.Count);
             }
             catch (Exception ex)
             {
