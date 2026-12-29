@@ -117,12 +117,8 @@ namespace KzMCPChatPlugin
                 if (string.IsNullOrWhiteSpace(dir)) dir = _baseDir;
                 if (!Directory.Exists(dir))
                     return $"❌ 目录不存在: {dir}";
-                var opt = new EnumerationOptions
-                {
-                    RecurseSubdirectories = recursive,
-                    IgnoreInaccessible = true,
-                    ReturnSpecialDirectories = false,
-                };
+                // ⚠ 不用 EnumerationOptions（.NET Core 5+ 才有，插件是 .NET Framework 4.8）
+                var opt = recursive ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
                 var files = Directory.EnumerateFiles(dir, "*", opt)
                     .Select(f => new FileInfo(f))
                     .OrderBy(f => f.Name)
