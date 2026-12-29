@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -54,6 +55,8 @@ namespace KzMCPChatPlugin
                     "从截图返回的 JSON 文本中提取图片（base64 data URL）写盘。参数 json_text 截图返回的原始 JSON，out_dir 输出目录（默认工程 files 目录）。返回图片绝对路径供飞书上传"),
                 AIFunctionFactory.Create(new Func<string, string, string>(BatchProcess), "kz_batch_process",
                     "批量处理文件夹：参数 folder 文件夹路径，instructions 需求说明。列出全部可读文件+内容摘要，供 LLM 逐文件批量操作（配合 kz_read_file/kz_write_file 使用）"),
+                AIFunctionFactory.Create(new Func<string, string, int, string>(RunCommand), "kz_run_command",
+                    "执行任意命令/脚本（cmd/powershell/python 均可，python 处理 excel/word/pdf 等任意文件格式）。参数 command 完整命令行（如 powershell -File xxx.ps1 或 python xxx.py 或 cmd /c xxx），workdir 工作目录（默认空=当前目录），timeout 超时秒数（默认 30，最大 120）。返回 stdout+stderr。注意：只返回文本输出，文件内容用 kz_read_file 读；中文输出若乱码可加 chcp 65001 或用 python 侧 utf-8 重配置"),
             };
             return tools;
         }
@@ -287,6 +290,64 @@ namespace KzMCPChatPlugin
                 }
                 sb.AppendLine();
                 sb.AppendLine("接下来：用 kz_read_file 读具体文件内容，按需求用 kz_write_file 修改/生成文件。");
+                return sb.ToString();
+            }
+            catch (Exception ex)
+            {
+                return $"❌ {ex.Message}";
+            }
+        }
+
+        /// <summary>执行任意命令/脚本（cmd/powershell/python），捕获 stdout+stderr，超时杀进程。</summary>
+        public string RunCommand(string command, string workdir = null, int timeout = 30)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(command))
+                    return "❌ 请提供命令";
+                if (timeout < 1) timeout = 30;
+                if (timeout > 120) timeout = 120;
+
+                var psi = new ProcessStartInfo
+                {
+                    FileName = "cmd.exe",
+                    // 统一用 cmd /c 执行：powershell/python/任何命令都能跑（cmd 会找 PATH）
+                    Arguments = $"/c {command}",
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    StandardOutputEncoding = Encoding.UTF8,
+                    StandardErrorEncoding = Encoding.UTF8,
+                };
+                if (!string.IsNullOrEmpty(workdir) && Directory.Exists(workdir))
+                    psi.WorkingDirectory = workdir;
+
+                using var proc = new Process { StartInfo = psi };
+                proc.Start();
+
+                // 异步读输出防管道死锁
+                var outTask = proc.StandardOutput.ReadToEndAsync();
+                var errTask = proc.StandardError.ReadToEndAsync();
+
+                if (!proc.WaitForExit(timeout * 1000))
+                {
+                    try { proc.Kill(); } catch { }
+                    return $"❌ 命令超时（{timeout}s），已终止。\nstdout: {outTask.Result}\nstderr: {errTask.Result}";
+                }
+
+                var stdout = outTask.Result;
+                var stderr = errTask.Result;
+                var sb = new StringBuilder();
+                sb.AppendLine($"✅ 命令执行完成 (exit {proc.ExitCode}, {timeout}s 内)");
+                if (!string.IsNullOrEmpty(stdout))
+                    sb.AppendLine($"── stdout ──\n{stdout.TrimEnd()}");
+                if (!string.IsNullOrEmpty(stderr))
+                    sb.AppendLine($"── stderr ──\n{stderr.TrimEnd()}");
+                if (string.IsNullOrEmpty(stdout) && string.IsNullOrEmpty(stderr))
+                    sb.AppendLine("（无输出）");
+                if (proc.ExitCode != 0)
+                    sb.Insert(0, $"⚠️ 退出码 {proc.ExitCode}\n");
                 return sb.ToString();
             }
             catch (Exception ex)
