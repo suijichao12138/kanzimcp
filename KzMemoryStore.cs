@@ -27,6 +27,9 @@ namespace KzMCPChatPlugin
         private readonly string _historyDir;   // history\
         private readonly string _author;       // 当前写入者（通道名）
 
+        /// <summary>工程 kanzi-ai 根目录（文件工具默认工作区用）。</summary>
+        public string BaseDir => _baseDir;
+
         private const int RECENT_MAX_ROUNDS = 30;   // recent 保留最近 N 轮
         private const int HISTORY_PER_FILE = 200;   // 每个 history 文件条数上限
 

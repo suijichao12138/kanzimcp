@@ -690,15 +690,18 @@ def knowledge_rebuild(ctx, body: dict) -> tuple:
                     status_file.unlink()
             except Exception:  # noqa: BLE001
                 pass
+            # python 解释器：必须用配置里的 python_exe（打包成 exe 后 sys.executable
+            # 指向 deployer.exe 自己，不能当 python 用）
+            python_exe = (ctx.cfg.get("build") or {}).get("python_exe", "python")
             cmd = [
-                sys.executable, str(script),
+                python_exe, str(script),
                 "--kb", str(kb),
                 "--models", str(models_dir),
                 "--status", str(status_file),
                 "--batch", str((body or {}).get("batch", 16)),
                 "--max-len", str((body or {}).get("max_len", 2048)),
             ]
-            task.update("build", f"独立进程重建中（python {script.name}）…", 10)
+            task.update("build", f"独立进程重建中（{python_exe} {script.name}）…", 10)
             proc = subprocess.Popen(
                 cmd,
                 stdout=subprocess.DEVNULL,
