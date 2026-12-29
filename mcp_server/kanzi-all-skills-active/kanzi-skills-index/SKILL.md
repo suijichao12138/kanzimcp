@@ -27,7 +27,8 @@ description: Kanzi 知识库导航索引（2026-12-28 改版）。操作知识�
 | `query_knowledge(query, top_k=5, version=?)` | 按版本检索（version 可选：3.9.x / 4.1.x / common / plugin） |
 | `get_knowledge_doc(name)` | 取某篇文档**全文**（默认 32000 字符，够整篇操作文档） |
 | `list_knowledge_categories()` | 看知识库分类 |
-| `rebuild_knowledge_index()` / `get_rebuild_status()` | 重建/查索引状态 |
+
+> 索引重建不在此（工具已取消）：由 deployer 网页「知识库索引 → 创建/重建索引」启动独立进程（rebuild_index.py）。
 
 **知识库结构**（versions/）：
 

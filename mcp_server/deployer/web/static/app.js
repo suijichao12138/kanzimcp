@@ -1277,7 +1277,7 @@ async function knowledgeStatus() {
 
 async function knowledgeRebuild() {
   const hint = $('knowledge-hint');
-  if (!confirm('创建/重建知识库向量索引？\n\n将用 BGE-M3 嵌入全部文档（首次约 3-5 分钟），期间可正常检索旧索引。')) return;
+  if (!confirm('创建/重建知识库向量索引？\n\n将启动独立进程用 BGE-M3 嵌入全部文档（首次约 3-5 分钟），进程退出即释放内存，不占网关。')) return;
   if (hint) hint.textContent = '正在启动…';
   const r = await call('POST', '/api/knowledge/rebuild', {});
   if (!r.ok) {

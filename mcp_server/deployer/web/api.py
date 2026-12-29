@@ -620,8 +620,9 @@ def test_notify(ctx) -> tuple:
 
 
 # ══════════════════════ 知识库索引管理（BGE-M3 向量检索）═════════════════════
-# 索引由 deployer 手动触发重建（启动不自动重建，避免冷启动卡 4 分钟）：
-# 通过 http 网关的 /kanzi_knowledge_mcp 端点调 rebuild_knowledge_index 工具。
+# 索引由 deployer 手动触发重建（启动不自动重建，避免冷启动卡 4 分钟）。
+# 方案A（2026-12-29 老隋定稿）：重建改为独立子进程跑 rebuild_index.py，
+# 进程退出内存即归还 OS，http 网关内存不受影响；http 内 rebuild 工具已取消。
 
 
 def _http_gateway_base(ctx) -> str:
@@ -656,68 +657,78 @@ def knowledge_status(ctx) -> tuple:
 
 def knowledge_rebuild(ctx, body: dict) -> tuple:
     """POST /api/knowledge/rebuild — 后台异步重建向量索引（长任务）。
-    rebuild 本身异步执行（网关线程池+后台线程），这里轮询 get_rebuild_status 直到完成。"""
+    方案A：subprocess 启动独立 rebuild_index.py，轮询状态文件直到完成。
+    独立进程跑 BGE-M3，峰值内存随进程退出归还 OS，http 网关不受影响。"""
     if tasks.any_running():
         return _err("已有任务在执行中，请等它结束", 409)
-    base = _http_gateway_base(ctx)
-    url = f"{base}/kanzi_knowledge_mcp"
-    # http 网关所有 MCP 端点要求 X-Kanzi-User header + 白名单校验：
-    # 用配置里的第一个白名单用户发请求（没有则任务失败并提示配置）。
-    users = ctx.cfg.get("users") or []
-    username = ""
-    if users:
-        u0 = users[0]
-        username = u0.get("name", "") if isinstance(u0, dict) else str(u0)
+    kb = ctx.paths.knowledge
+    if not kb.exists():
+        return _err(f"知识库目录不存在: {kb}", 404)
+    models_dir = ctx.paths.knowledge_models
+    status_file = kb / "index" / "rebuild_status.json"
 
-    def _mcp_call(name: str, args: dict = None) -> dict:
-        payload = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
-                   "params": {"name": name, "arguments": args or {}}}
-        req = urllib.request.Request(
-            url, data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json",
-                     "X-Kanzi-User": username}, method="POST")
-        resp = json.loads(urllib.request.urlopen(req, timeout=15).read().decode("utf-8"))
-        if "error" in resp:
-            raise RuntimeError(str(resp["error"]))
-        return resp.get("result", {}).get("structuredContent", {})
+    # 定位 rebuild_index.py：优先 deployer 源码 tools/（src 拉取），
+    # 其次打包时可能内嵌的 tools/（与 api.py 同包）
+    script = None
+    for cand in (
+        ctx.paths.src / "mcp_server" / "deployer" / "tools" / "rebuild_index.py",
+        ctx.paths.src / "deployer" / "tools" / "rebuild_index.py",
+        Path(__file__).resolve().parent.parent / "tools" / "rebuild_index.py",
+    ):
+        if cand.exists():
+            script = cand
+            break
+    if script is None:
+        return _err("找不到 rebuild_index.py（源码未拉取或打包不含 tools/）", 500)
 
     def job(task):
-        if not username:
-            task.done(False, "http 网关白名单无用户：请在配置里添加 http 白名单用户后重试")
-            return
         try:
-            task.update("build", "发送重建指令到 http 网关 …", 5)
-            start = _mcp_call("rebuild_knowledge_index")
-            if not start.get("ok"):
-                task.done(False, start.get("error", "重建启动失败"))
-                return
-            # 轮询状态直到 done/error（rebuild 后台跑，220 篇可能 30 分钟以上；
-            # 2026-12-28 老隋要求：去掉超时限制，无限等直到完成，加索引才方便）
+            task.update("build", "启动独立重建进程 …", 5)
+            # 清除旧状态文件，避免读到上次残留
+            try:
+                if status_file.exists():
+                    status_file.unlink()
+            except Exception:  # noqa: BLE001
+                pass
+            cmd = [
+                sys.executable, str(script),
+                "--kb", str(kb),
+                "--models", str(models_dir),
+                "--status", str(status_file),
+                "--batch", str((body or {}).get("batch", 16)),
+                "--max-len", str((body or {}).get("max_len", 2048)),
+            ]
+            task.update("build", f"独立进程重建中（python {script.name}）…", 10)
+            proc = subprocess.Popen(
+                cmd,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                cwd=str(script.parent),
+            )
+            # 轮询状态文件（重建可能 30 分钟以上，无限等直到完成，不加超时）
             import time as _time
             while True:
+                if proc.poll() is not None and not status_file.exists():
+                    # 进程退出且没写状态 → 异常退出
+                    task.done(False, f"重建进程异常退出(code {proc.returncode})")
+                    return
+                if status_file.exists():
+                    try:
+                        st = json.loads(status_file.read_text(encoding="utf-8"))
+                    except Exception:  # noqa: BLE001
+                        _time.sleep(3)
+                        continue
+                    state = st.get("state", "")
+                    if state == "done":
+                        task.done(True, st.get("message", "索引重建完成"))
+                        return
+                    if state == "error":
+                        task.done(False, st.get("message", "重建失败"))
+                        return
+                    task.update("build", st.get("message", "索引重建中 …"), 10)
                 _time.sleep(3)
-                try:
-                    st = _mcp_call("get_rebuild_status")
-                except Exception as _e:                      # noqa: BLE001
-                    # 网关可能正在重启/瞬断：rebuild 在网关后台线程跑，
-                    # 状态不会丢，稍后重试即可，不能把整个任务判死
-                    task.update("build", f"索引重建中 … (网关暂不可达: {_e})", 10)
-                    continue
-                state = st.get("state", "")
-                msg = st.get("message", "")
-                if state == "done":
-                    task.done(True, msg or f"索引重建完成: {st.get('docs', '?')} 篇")
-                    return
-                if state == "error":
-                    task.done(False, f"重建失败: {msg}")
-                    return
-                if state == "running":
-                    task.update("build", f"索引重建中 … ({msg})", 10)
-        except Exception as e:                               # noqa: BLE001
-            task.done(False, f"无法连接 http 网关 {url}: {e}")
-
-    t = tasks.start("knowledge", "重建知识库索引", job)
-    return _ok(t.to_dict())
+        except Exception as e:  # noqa: BLE001
+            task.done(False, f"重建任务异常: {e}")
 
     t = tasks.start("knowledge", "重建知识库索引", job)
     return _ok(t.to_dict())

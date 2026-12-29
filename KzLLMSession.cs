@@ -142,11 +142,14 @@ namespace KzMCPChatPlugin
             }
             else if (!string.IsNullOrEmpty(SkillContext))
             {
-                // 人设已注入但技能后到（MCP 聚合是异步的）：就地更新系统消息，追加技能内容
+                // 人设已注入但技能后到（MCP 聚合是异步的）：移除旧系统消息，插入含技能的新消息
+                // 注意：ChatMessage.Text 是只读，不能原地改值，必须替换消息对象
                 var sys = _history.Find(m => m.Role == ChatRole.System);
                 if (sys != null)
                 {
-                    sys.Text = BuildSystemPrompt();
+                    int idx = _history.IndexOf(sys);
+                    _history.RemoveAt(idx);
+                    _history.Insert(idx, new ChatMessage(ChatRole.System, BuildSystemPrompt()));
                     FireLog("📋 已追加技能上下文");
                 }
             }
