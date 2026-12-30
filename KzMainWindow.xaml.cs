@@ -307,11 +307,14 @@ namespace KzMCPChatPlugin
                         tools.AddRange(contextTools);
 
                         // ── 视觉分析工具（2026-12-30）：图片路径/data URL/URL → LLM 判断 ──
-                        // 实现走 KzAISessionManager（内部有 KzLLMSession + 模型配置）
+                        // 实现走 KzAISessionManager（内部有 KzLLMSession + 模型配置）。
+                        // ⚠ 参数名必须用 image/question：AIFunctionFactory 从委托参数推断，
+                        //   lambda 参数名(img/q)会变成工具 schema 参数名，LLM 按 image 传参报不支持。
+                        //   改用真实方法 AnalyzeImageTool，参数名即 image/question。
+                        var visionTool = new AnalyzeImageTool(_aiSession);
                         tools.Add(Microsoft.Extensions.AI.AIFunctionFactory.Create(
-                            new Func<string, string, string>((img, q) =>
-                                _aiSession?.AnalyzeImageAsync(img, q).GetAwaiter().GetResult()
-                                ?? "❌ AI 会话未就绪"),
+                            visionTool.GetType().GetMethod(nameof(AnalyzeImageTool.Invoke)),
+                            visionTool,
                             "kz_analyze_image",
                             "视觉分析：把图片发给 LLM 判断。参数 image 支持：本地文件路径（如 C:\\shot.png）、" +
                             "data:image/png;base64,...（kz_capture_screen 返回格式）、http(s) URL（飞书图片）。" +
@@ -694,6 +697,28 @@ namespace KzMCPChatPlugin
         {
             _wsClient?.Dispose();
             _mcpClient?.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// 视觉分析工具实现（2026-12-30）。
+    /// 用真实方法而非 lambda：AIFunctionFactory 从方法参数名生成工具 schema，
+    /// 参数名必须为 image/question，LLM 才能正确传参。
+    /// </summary>
+    public class AnalyzeImageTool
+    {
+        private readonly KzAISessionManager _aiSession;
+
+        public AnalyzeImageTool(KzAISessionManager aiSession)
+        {
+            _aiSession = aiSession;
+        }
+
+        /// <summary>把图片发给 LLM 判断，返回视觉分析文本。</summary>
+        public string Invoke(string image, string question = null)
+        {
+            if (_aiSession == null) return "❌ AI 会话未就绪";
+            return _aiSession.AnalyzeImageAsync(image, question).GetAwaiter().GetResult();
         }
     }
 }
