@@ -306,6 +306,18 @@ namespace KzMCPChatPlugin
                         var contextTools = new KzToolRegistry(_bridge, memory).BuildTools();
                         tools.AddRange(contextTools);
 
+                        // ── 视觉分析工具（2026-12-30）：图片路径/data URL/URL → LLM 判断 ──
+                        // 实现走 KzAISessionManager（内部有 KzLLMSession + 模型配置）
+                        tools.Add(Microsoft.Extensions.AI.AIFunctionFactory.Create(
+                            new Func<string, string, string>((img, q) =>
+                                _aiSession?.AnalyzeImageAsync(img, q).GetAwaiter().GetResult()
+                                ?? "❌ AI 会话未就绪"),
+                            "kz_analyze_image",
+                            "视觉分析：把图片发给 LLM 判断。参数 image 支持：本地文件路径（如 C:\\shot.png）、" +
+                            "data:image/png;base64,...（kz_capture_screen 返回格式）、http(s) URL（飞书图片）。" +
+                            "参数 question 可选，分析指令（默认：描述内容并判断是否符合要求）。" +
+                            "返回模型的视觉判断文本。前提：当前模型支持视觉输入（不支持会提示）。"));
+
                         Dispatcher.Invoke(() => AddSysMsg($"📚 共接入 {mcpClients.Count} 个 MCP，{tools.Count} 个工具"));
                         _mcpClients = mcpClients;
 

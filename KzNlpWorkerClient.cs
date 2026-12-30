@@ -24,6 +24,12 @@ namespace KzMCPChatPlugin
         private readonly string _channelName;
         private bool _running;
 
+        /// <summary>relay 主机名（供桥 HTTP 地址推断：ws://host:58080 → http://host:8081）</summary>
+        public string RelayHost { get; private set; }
+
+        /// <summary>通道名（= 桥 bot_name，upload 路由用）</summary>
+        public string ChannelName => _channelName;
+
         public event Action<bool> ConnectionChanged;
         public event Action<string> MessageReceived;   // 收到 user_message 原文
         public event Action<string> ErrorOccurred;
@@ -34,6 +40,7 @@ namespace KzMCPChatPlugin
         {
             _relayUrl = $"ws://{relayHost}:{relayPort}/{channelName}";
             _channelName = channelName;
+            RelayHost = relayHost;
         }
 
         public async Task ConnectAsync()

@@ -212,7 +212,13 @@ class Bridge:
 
     def on_feishu_file(self, open_id: str, message_id: str, file_key: str, file_name: str):
         log.info(self._tag(f"📎 收到飞书文件: {file_name} key={file_key}"))
-        self._feishu_to_main.put(("file", open_id, (message_id, file_key, file_name)))
+        self._feishu_to_main.put(("file", open_id, (message_id, file_key, file_name, "file")))
+
+    def on_feishu_image(self, open_id: str, message_id: str, image_key: str):
+        # 2026-12-30: 飞书图片消息（content={"image_key": "img_v3_xxx"}）
+        # 复用文件下载流程，res_type=image 走图片资源下载
+        log.info(self._tag(f"🖼️ 收到飞书图片: key={image_key}"))
+        self._feishu_to_main.put(("file", open_id, (message_id, image_key, "image.png", "image")))
 
     # ---- relay 侧回调(asyncio 主循环里) ----
     async def on_relay_message(self, msg: dict):
@@ -366,8 +372,8 @@ class Bridge:
                 continue
 
             if item[0] == "file":
-                _, open_id, (msg_id, file_key, file_name) = item
-                await self._handle_file_upload(open_id, msg_id, file_key, file_name)
+                _, open_id, (msg_id, file_key, file_name, res_type) = item
+                await self._handle_file_upload(open_id, msg_id, file_key, file_name, res_type)
                 continue
 
             _, open_id, text = item
@@ -409,12 +415,13 @@ class Bridge:
                 self._busy = False
 
     # ---- v2: 用户上传文件 → 下载到 inbox/ → 发 FILE_DOWNLOAD 指令 ----
-    async def _handle_file_upload(self, open_id, message_id, file_key, file_name):
+    async def _handle_file_upload(self, open_id, message_id, file_key, file_name, res_type="file"):
+        # 2026-12-30: res_type = file（普通文件）/ image（飞书图片消息）
         safe_name = re.sub(r"[^\w.\-]", "_", file_name) or "file"
         local_path = os.path.join(self.inbox_dir, f"{int(time.time()*1000)}_{safe_name}")
         try:
             data = await asyncio.get_event_loop().run_in_executor(
-                None, self.feishu.download_resource, message_id, file_key)
+                None, self.feishu.download_resource, message_id, file_key, res_type)
             with open(local_path, "wb") as f:
                 f.write(data)
         except Exception as e:
@@ -424,11 +431,12 @@ class Bridge:
         fname = os.path.basename(local_path)
         # URL 带 bot 前缀, 供共享 FileRouter 路由到本 bot:{bind_ip}:{http_port}/{bot_name}/inbox/<file>
         url = f"http://{self.http_bind_ip}:{self.http_port}/{self.bot_name}/inbox/{fname}"
+        kind = "图片" if res_type == "image" else "文件"
         instruction = (
             f"[FILE_DOWNLOAD]\n"
             f"url={url}\n"
             f"name={file_name}\n"
-            f"note=用户上传的文件已生成下载链接, 请下载到工作目录后直接回复保存路径, 无需通知 AI"
+            f"note=用户上传的{kind}已生成下载链接, 请下载到工作目录后直接回复保存路径, 无需通知 AI"
         )
         self.last_sender = open_id
         self._busy = True
@@ -518,6 +526,18 @@ class FeishuClient:
                         self.bridge.on_feishu_file(open_id, message_id, file_key, file_name)
                     else:
                         log.warning(f"[{self.bot_name}] 文件消息缺 open_id/file_key")
+                    return
+                if msg_type == "image":
+                    # 2026-12-30: 飞书图片消息 → 下载图片走文件流程（插件侧 FILE_DOWNLOAD 已支持）
+                    try:
+                        cobj = json.loads(raw_content) if raw_content else {}
+                    except json.JSONDecodeError:
+                        cobj = {}
+                    image_key = cobj.get("image_key", "") or ""
+                    if open_id and image_key:
+                        self.bridge.on_feishu_image(open_id, message_id, image_key)
+                    else:
+                        log.warning(f"[{self.bot_name}] 图片消息缺 open_id/image_key")
                     return
                 text = self._extract_text(msg_type, raw_content)
                 if text:
@@ -648,10 +668,12 @@ class FeishuClient:
         self._tenant_token_exp = now + obj.get("expire", 7200)
         return self._tenant_token
 
-    def download_resource(self, message_id: str, file_key: str) -> bytes:
+    def download_resource(self, message_id: str, file_key: str, res_type: str = "file") -> bytes:
         token = self._get_tenant_token()
+        # 2026-12-30: 支持图片资源下载 type=image（飞书图片消息 image_key）
+        #   图片消息 content = {"image_key": "img_v3_xxx"}，下载 URL 用 ?type=image
         url = (f"https://open.feishu.cn/open-apis/im/v1/messages/{message_id}/resources/{file_key}"
-               f"?type=file")
+               f"?type={res_type}")
         req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
         with urllib.request.urlopen(req, timeout=60) as r:
             return r.read()

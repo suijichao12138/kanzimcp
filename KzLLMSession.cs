@@ -553,6 +553,112 @@ namespace KzMCPChatPlugin
             FireLog("🗑️ 会话已清空");
         }
 
+        /// <summary>
+        /// 视觉分析：把图片（本地路径 / data URL / base64 / http URL）发给 LLM 判断。
+        /// 独立请求（不污染主对话历史）。返回模型文本回复。
+        /// 2026-12-30：多模态支持——用 DataContent（M.E.AI 11.x）承载图片，
+        ///   OpenAI 适配器自动转 image_url。前提：模型支持视觉输入。
+        /// </summary>
+        public async Task<string> AnalyzeImageAsync(string imagePathOrBase64, string question = null,
+            CancellationToken ct = default)
+        {
+            if (_chatClient == null)
+            {
+                InitializeClient();
+                if (_chatClient == null)
+                    return "⚠️ LLM 未初始化：请先在 config.json 配置 apikey/model";
+            }
+            try
+            {
+                var contents = new List<AIContent>();
+                long imgBytes = 0;
+
+                // ── 解析图片输入：data URL / http(s) URL / 本地路径 / 纯 base64 ──
+                var input = (imagePathOrBase64 ?? "").Trim();
+                if (input.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+                {
+                    // data:image/png;base64,xxxx
+                    int comma = input.IndexOf(',');
+                    if (comma < 0) return "❌ data URL 格式错误（缺少逗号）";
+                    string mime = input.Substring(5, comma - 5).Split(';')[0];
+                    string b64 = input.Substring(comma + 1);
+                    try
+                    {
+                        var bytes = Convert.FromBase64String(b64);
+                        imgBytes = bytes.Length;
+                        contents.Add(new DataContent(new ReadOnlyMemory<byte>(bytes), mime));
+                    }
+                    catch (FormatException)
+                    {
+                        return "❌ base64 解码失败";
+                    }
+                }
+                else if (input.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+                         input.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                {
+                    // 远程 URL（飞书图片等）——UriContent
+                    contents.Add(new DataContent(new Uri(input)));
+                    imgBytes = -1; // 未知大小
+                }
+                else if (File.Exists(input))
+                {
+                    // 本地文件路径
+                    string ext = Path.GetExtension(input).ToLowerInvariant();
+                    string mime = ext == ".jpg" || ext == ".jpeg" ? "image/jpeg"
+                        : ext == ".png" ? "image/png"
+                        : ext == ".gif" ? "image/gif"
+                        : ext == ".webp" ? "image/webp"
+                        : ext == ".bmp" ? "image/bmp"
+                        : "image/png";
+                    var bytes = File.ReadAllBytes(input);
+                    imgBytes = bytes.Length;
+                    if (bytes.Length > 15 * 1024 * 1024)
+                        return $"❌ 图片过大（{bytes.Length / 1024.0 / 1024.0:F1} MB > 15MB）";
+                    contents.Add(new DataContent(new ReadOnlyMemory<byte>(bytes), mime));
+                }
+                else
+                {
+                    // 纯 base64 兜底（自动按 PNG 处理；失败则明确报错）
+                    try
+                    {
+                        var bytes = Convert.FromBase64String(input);
+                        imgBytes = bytes.Length;
+                        contents.Add(new DataContent(new ReadOnlyMemory<byte>(bytes), "image/png"));
+                    }
+                    catch (FormatException)
+                    {
+                        return $"❌ 无法识别图片输入（路径不存在: {input}，且不是有效 base64/data URL）";
+                    }
+                }
+
+                contents.Add(new TextContent(string.IsNullOrWhiteSpace(question)
+                    ? "请描述这张图片的内容，并判断它是否符合要求。"
+                    : question));
+
+                // 独立请求：不污染主对话历史
+                var messages = new List<ChatMessage>
+                {
+                    new ChatMessage(ChatRole.System,
+                        "你是视觉分析助手。请根据用户提供的图片回答。只输出分析结论，不要复述问题。"),
+                    new ChatMessage(ChatRole.User, contents),
+                };
+
+                FireLog($"🖼️ 视觉分析请求（图片 {imgBytes:0} 字节）...");
+                var response = await _chatClient.GetResponseAsync(messages, null, ct);
+                var text = response?.Text ?? "";
+                if (string.IsNullOrWhiteSpace(text) && response?.Messages != null && response.Messages.Count > 0)
+                    text = response.Messages[0]?.Text ?? "";
+                if (string.IsNullOrWhiteSpace(text))
+                    return "⚠️ 模型未返回文本（可能不支持视觉输入）";
+                return text;
+            }
+            catch (Exception ex)
+            {
+                FireLog($"❌ 视觉分析失败: {ex.Message}");
+                return $"❌ 视觉分析失败: {ex.Message}";
+            }
+        }
+
         // ── 会话持久化（工程目录，可提交）──
 
         private string SessionFile
