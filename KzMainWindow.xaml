@@ -81,10 +81,11 @@
             </ScrollViewer>
         </Grid>
 
-        <!-- 第5行：输入框 + 发送 -->
+        <!-- 第5行：输入框 + 停止 + 发送 -->
         <Grid Grid.Row="4">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <TextBox Grid.Column="0" x:Name="InputBox"
@@ -93,7 +94,10 @@
                      AcceptsReturn="False"
                      IsEnabled="False"
                      KeyDown="InputBox_KeyDown"/>
-            <Button Grid.Column="1" x:Name="SendButton" Content="发送" 
+            <Button Grid.Column="1" x:Name="StopButton" Content="停止" 
+                    Width="56" Height="28" Margin="6,0,0,0"
+                    IsEnabled="False" Click="StopButton_Click"/>
+            <Button Grid.Column="2" x:Name="SendButton" Content="发送" 
                     Width="56" Height="28" Margin="6,0,0,0"
                     IsEnabled="False" Click="SendButton_Click"/>
         </Grid>

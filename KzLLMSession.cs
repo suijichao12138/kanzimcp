@@ -40,6 +40,7 @@ namespace KzMCPChatPlugin
         private List<AIFunction> _tools;                      // 工具集（MCP 聚合后动态注入）
         private readonly object _toolsLock = new object();
         private IChatClient _chatClient;
+        private CancellationTokenSource _loopCts;             // 当前工具循环的取消源（主动停止用）
 
         private static readonly object _saveLock = new object();
 
@@ -164,27 +165,43 @@ namespace KzMCPChatPlugin
 
             try
             {
-                // 手动工具循环：最多 MAX_TOOL_ROUNDS 轮，直到模型不再调用工具
-                // 2026-12-29 v5：上限 60→200（大任务几十轮工具调用是常态）；
-                //   新增死循环检测：连续 STALL_LIMIT 轮同一工具+同一结果才终止（正常任务永远碰不到）
-                const int MAX_TOOL_ROUNDS = 200;
-                const int STALL_LIMIT = 10;   // 连续 N 轮完全相同的工具+结果 = 死循环
+                // 手动工具循环：不设轮数硬上限（2026-12-31 老隋定）——正常任务永远不截断，
+                //   靠多维度检测 + 主动停止兜底（阈值见 CheckLoopHealth）：
+                //   ① 死循环：连续 10 轮完全相同的工具+结果
+                //   ② 无进展：最近 15 轮去重签名 < 3（模型原地打转）
+                //   ③ 单工具高频：同一工具连续调用 >= 20 轮
+                //   ④ 错误风暴：连续 10 轮工具全部异常
+                //   ⑤ 主动停止：RequestStop() 取消 _loopCts
                 var options = new ChatOptions();
                 List<AITool> snapshot;
                 lock (_toolsLock) { snapshot = _tools.ConvertAll(t => (AITool)t); }
                 if (snapshot.Count > 0)
                     options.Tools = snapshot;
 
+                // 新建本轮取消源（旧轮已结束则丢弃）
+                _loopCts?.Dispose();
+                _loopCts = new CancellationTokenSource();
+                var loopCt = _loopCts.Token;
+
                 int rounds = 0;
+                bool stoppedByUser = false;   // 用户主动停止标志
                 string lastText = "";
                 string lastNonEmptyText = "";   // 最后一次非空 assistant 文本（含工具调用轮的过程描述）
                 string lastRoundSig = "";       // 上一轮工具签名（防死循环：连续相同）
                 int stallCount = 0;              // 连续相同轮数
+                var recentSigs = new System.Collections.Generic.Queue<string>();  // 最近 N 轮签名（无进展检测）
+                var sigHistory = new List<string>();                              // 全部签名历史（单工具频率检测）
+                string lastToolName = "";       // 上一轮工具名
+                int sameToolCount = 0;           // 同一工具连续轮数
+                int errStormCount = 0;           // 连续全错轮数
+
                 while (true)
                 {
-                    if (rounds >= MAX_TOOL_ROUNDS)
+                    // 主动停止检查
+                    if (loopCt.IsCancellationRequested)
                     {
-                        FireLog($"⚠️ 工具循环达到上限 {MAX_TOOL_ROUNDS} 轮，返回最后文本");
+                        FireLog($"🛑 收到停止请求，工具循环终止（已执行 {rounds} 轮）");
+                        stoppedByUser = true;
                         break;
                     }
                     rounds++;
@@ -238,21 +255,16 @@ namespace KzMCPChatPlugin
                             }
                             else
                             {
-                                // 死循环检测（与标准分支一致）
+                                // 多维度健康检测（死循环/无进展/单工具高频/错误风暴）
                                 var sigNow = roundSig.ToString();
-                                if (sigNow == lastRoundSig)
+                                string stopReason = CheckLoopHealth(
+                                    sigNow, ref lastRoundSig, ref stallCount,
+                                    ref recentSigs, sigHistory, ref lastToolName, ref sameToolCount,
+                                    roundSig.ToString(), ref errStormCount);
+                                if (stopReason != null)
                                 {
-                                    stallCount++;
-                                    if (stallCount >= STALL_LIMIT)
-                                    {
-                                        FireLog($"⚠️ 检测到死循环（连续 {stallCount} 轮相同工具调用），终止");
-                                        break;
-                                    }
-                                }
-                                else
-                                {
-                                    stallCount = 0;
-                                    lastRoundSig = sigNow;
+                                    FireLog($"⚠️ {stopReason}");
+                                    break;
                                 }
                             }
                             continue; // 继续循环
@@ -308,21 +320,16 @@ namespace KzMCPChatPlugin
                                 roundSig.Append(sig);
                         }
                         if (roundSig.Length == 0) break; // 工具都失败（无签名），避免死循环
-                        // 死循环检测：连续 STALL_LIMIT 轮完全相同的签名
+                        // 多维度健康检测（死循环/无进展/单工具高频/错误风暴）
                         var sigNow = roundSig.ToString();
-                        if (sigNow == lastRoundSig)
+                        string stopReason = CheckLoopHealth(
+                            sigNow, ref lastRoundSig, ref stallCount,
+                            ref recentSigs, sigHistory, ref lastToolName, ref sameToolCount,
+                            roundSig.ToString(), ref errStormCount);
+                        if (stopReason != null)
                         {
-                            stallCount++;
-                            if (stallCount >= STALL_LIMIT)
-                            {
-                                FireLog($"⚠️ 检测到死循环（连续 {stallCount} 轮相同工具调用），终止");
-                                break;
-                            }
-                        }
-                        else
-                        {
-                            stallCount = 0;
-                            lastRoundSig = sigNow;
+                            FireLog($"⚠️ {stopReason}");
+                            break;
                         }
                         continue;
                     }
@@ -335,6 +342,12 @@ namespace KzMCPChatPlugin
 
                 // 自动保存会话（工程目录）
                 SaveHistory();
+
+                // 用户主动停止 → 明确提示（不返回工具摘要）
+                if (stoppedByUser)
+                {
+                    return $"🛑 已停止（已完成 {rounds} 轮工具调用）。如需继续，请发新指令。";
+                }
 
                 // 兜底：最终文本若仍是 DSML 残骸，说明无法执行，给提示
                 if (lastText.Contains("<｜｜DSML｜｜") || lastText.Contains("<｜｜"))
@@ -424,6 +437,69 @@ namespace KzMCPChatPlugin
                 v is string s && !string.IsNullOrEmpty(s))
                 return s;
             return call.Name;
+        }
+
+        /// <summary>
+        /// 多维度工具循环健康检测（2026-12-31 老隋定：不设轮数硬上限，靠检测+主动停止兜底）。
+        /// 返回停止原因字符串；健康则返回 null。
+        /// </summary>
+        private string CheckLoopHealth(
+            string sigNow, ref string lastRoundSig, ref int stallCount,
+            ref System.Collections.Generic.Queue<string> recentSigs, List<string> sigHistory,
+            ref string lastToolName, ref int sameToolCount,
+            string fullSig, ref int errStormCount)
+        {
+            // ① 死循环：连续完全相同的工具+结果
+            if (sigNow == lastRoundSig)
+            {
+                stallCount++;
+                if (stallCount >= 10)
+                    return $"检测到死循环（连续 {stallCount} 轮相同工具调用），终止";
+            }
+            else
+            {
+                stallCount = 0;
+                lastRoundSig = sigNow;
+            }
+
+            // ② 无进展：最近 15 轮去重签名 < 3 个（模型原地打转）
+            recentSigs.Enqueue(sigNow);
+            if (recentSigs.Count > 15) recentSigs.Dequeue();
+            if (recentSigs.Count >= 15)
+            {
+                var unique = recentSigs.Distinct().Count();
+                if (unique < 3)
+                    return $"检测到无进展（最近 15 轮仅 {unique} 种工具调用），终止";
+            }
+
+            // ③ 单工具高频：同一工具连续调用 >= 20 轮
+            sigHistory.Add(fullSig);
+            string firstTool = fullSig.Split(':')[0];
+            if (firstTool == lastToolName)
+            {
+                sameToolCount++;
+                if (sameToolCount >= 20)
+                    return $"检测到单工具高频（连续 {sameToolCount} 轮调用 {firstTool}），终止";
+            }
+            else
+            {
+                sameToolCount = 1;
+                lastToolName = firstTool;
+            }
+
+            // ④ 错误风暴：连续 10 轮工具全部异常
+            if (fullSig.Contains("ERROR:"))
+            {
+                errStormCount++;
+                if (errStormCount >= 10)
+                    return $"检测到错误风暴（连续 {errStormCount} 轮工具异常），终止";
+            }
+            else
+            {
+                errStormCount = 0;
+            }
+
+            return null; // 健康
         }
 
         /// <summary>解析 DeepSeek DSML 原生工具调用文本，返回调用列表。</summary>
@@ -544,6 +620,22 @@ namespace KzMCPChatPlugin
         }
 
         public IReadOnlyList<ChatMessage> History => _history;
+
+        /// <summary>请求停止当前工具循环（主动停止指令/停止按钮）。毫秒级，不阻塞。</summary>
+        public void RequestStop()
+        {
+            try
+            {
+                var cts = _loopCts;
+                if (cts != null && !cts.IsCancellationRequested)
+                    cts.Cancel();
+                FireLog("🛑 已请求停止当前任务");
+            }
+            catch (Exception ex)
+            {
+                FireLog($"⚠️ 停止请求异常: {ex.Message}");
+            }
+        }
 
         /// <summary>清空会话（/new 等价）</summary>
         public void ClearHistory()

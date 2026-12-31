@@ -379,7 +379,17 @@ class Bridge:
             _, open_id, text = item
 
             if self._busy:
-                await self._reply_feishu("⏳ AI 助手正在处理上一条指令, 请稍候...")
+                # 2026-12-31: 停止指令开 busy 例外——插件工具循环执行中必须能收停止命令
+                stop_cmd = (text or "").strip().lower() in ("停止", "停", "stop")
+                if not stop_cmd:
+                    await self._reply_feishu("⏳ AI 助手正在处理上一条指令, 请稍候...")
+                    continue
+                # 停止指令放行：直接转发给插件（插件侧识别并取消循环）
+                log.info(f"🛑 [{self.bot_name}] busy 中收到停止指令, 放行转发")
+                self._done_event.set()   # 先解掉当前轮等待，插件侧取消循环后不再发 claude_output
+                ok = await self.relay.send_user_message(text)
+                if not ok:
+                    await self._reply_feishu("❌ 中继未连接, 无法发送停止指令")
                 continue
 
             self.last_sender = open_id

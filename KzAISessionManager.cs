@@ -65,6 +65,12 @@ namespace KzMCPChatPlugin
             }
         }
 
+        /// <summary>请求停止当前工具循环（停止按钮/飞书停止指令用）。毫秒级不阻塞。</summary>
+        public void StopCurrentTask()
+        {
+            _llmSession.RequestStop();
+        }
+
         /// <summary>配置 LLM（加载配置后调用）</summary>
         public void Configure(KzConfig config)
         {
@@ -144,6 +150,16 @@ namespace KzMCPChatPlugin
             if (string.IsNullOrWhiteSpace(text)) return;
 
             LogReceived?.Invoke($"📩 收到: {text}");
+
+            // ── 停止指令（2026-12-31）：飞书侧发「停止」「停」「stop」→ 取消当前工具循环 ──
+            var t = text.Trim().ToLowerInvariant();
+            if (t == "停止" || t == "停" || t == "stop")
+            {
+                // 只取消循环；不回复（旧循环被取消后 AskAsync 会返回"已停止"，由它回复，避免重复）
+                _llmSession.RequestStop();
+                LogReceived?.Invoke("🛑 收到停止指令，已请求取消当前任务");
+                return;
+            }
 
             // ── [FILE_DOWNLOAD] 指令：飞书桥发来的文件/图片下载请求（2026-12-30）──
             // 格式：[FILE_DOWNLOAD]\nurl=http://host:port/bot/inbox/xxx\nname=xxx

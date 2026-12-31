@@ -393,6 +393,7 @@ namespace KzMCPChatPlugin
             {
                 _chatConnected = connected;
                 SendButton.IsEnabled = connected;
+                StopButton.IsEnabled = connected;
                 InputBox.IsEnabled = connected;
                 AddSysMsg(connected ? "已连接" : "已断开");
                 if (connected)
@@ -455,6 +456,14 @@ namespace KzMCPChatPlugin
         }
 
         private void SendButton_Click(object sender, RoutedEventArgs e) => SendChat();
+
+        /// <summary>停止按钮：请求取消当前工具循环（毫秒级，不阻塞）。
+        /// 注：Kanzi 反射操作占用 UI 线程期间按钮可能不响应，属预期（老隋确认可接受）。</summary>
+        private void StopButton_Click(object sender, RoutedEventArgs e)
+        {
+            _aiSession?.StopCurrentTask();
+            AddSysMsg("🛑 已请求停止当前任务");
+        }
 
         private async void SendChat()
         {
