@@ -295,8 +295,13 @@ namespace KzMCPChatPlugin
                             foreach (var ti in infos)
                             {
                                 if (string.IsNullOrEmpty(ti.Name)) continue;
+                                // 2026-12-31 聚合端点：工具名已是网关加好的统一前缀
+                                //   （kz_studio_kz_health 等），插件不再拼 serverName 前缀
+                                string toolName = (item.c.Name == "kanzi-all")
+                                    ? ti.Name
+                                    : item.c.Name + "_" + ti.Name;
                                 tools.Add(new McpAIFunction(item.c, ti.Name,
-                                    item.c.Name + "_" + ti.Name, ti.Description));
+                                    toolName, ti.Description));
                             }
                             mcpClients.Add(item.c);
                             Dispatcher.Invoke(() => AddSysMsg($"✅ MCP {item.c.Name}: {infos.Count} 个工具"));
@@ -328,19 +333,27 @@ namespace KzMCPChatPlugin
                         Dispatcher.Invoke(() => _aiSession?.SetTools(tools));
 
                         // ── 技能加载：按 agent.main_skills 从 kanzi-skill-mcp 拉取 skill 全文注入会话 ──
+                        // 2026-12-31 聚合端点：技能走 kz_skill_get_skill（网关前缀路由到 skill 端点）
                         if (config.MainSkills.Count > 0)
                         {
-                            var skillClient = mcpClients.Find(c => c.Name == "kanzi-skill-mcp");
+                            // 优先聚合端点（工具名 kz_skill_get_skill），否则旧 kanzi-skill-mcp 端点
+                            var skillClient = mcpClients.Find(c => c.Name == "kanzi-all");
+                            string skillCallName = "kz_skill_get_skill";
                             if (skillClient == null)
                             {
-                                Dispatcher.Invoke(() => AddSysMsg($"⚠️ main_skills 配置了 {config.MainSkills.Count} 个，但 mcp_servers 无 kanzi-skill-mcp，技能未加载"));
+                                skillClient = mcpClients.Find(c => c.Name == "kanzi-skill-mcp");
+                                skillCallName = "get_skill";
+                            }
+                            if (skillClient == null)
+                            {
+                                Dispatcher.Invoke(() => AddSysMsg($"⚠️ main_skills 配置了 {config.MainSkills.Count} 个，但 mcp_servers 无 kanzi-all/kanzi-skill-mcp，技能未加载"));
                             }
                             else
                             {
                                 var skillSb = new StringBuilder();
                                 foreach (var skillName in config.MainSkills)
                                 {
-                                    var resp = await skillClient.CallAsync("get_skill",
+                                    var resp = await skillClient.CallAsync(skillCallName,
                                         new Dictionary<string, object> { ["name"] = skillName });
                                     var content = ExtractSkillContent(resp);
                                     if (!string.IsNullOrEmpty(content))

@@ -1,7 +1,7 @@
 {
-  "comment": "插件公共配置模板：放 relay 同目录，命名为 config.json。公共配置不分通道，插件通过 GET http://<relay>:58081/config 拉取。模型/API Key 不在这里配——各机器本地 config.json（%USERPROFILE%\\kanzi-ai\\config.json）",
+  "comment": "插件公共配置模板：放 relay 同目录，命名为 config.json。公共配置不分通道，插件通过 GET http://<relay>:58081/config 拉取。模型/API Key 不在这里配——各机器本地 config.json（%USERPROFILE%\\kanzi-ai\\config.json）。2026-12-31: mcp_servers 已合并为单聚合端点 kanzi-all（/kanzi_all_mcp），工具统一前缀 kz_studio_/kz_skill_/kz_api_/kz_doc_/kz_knowledge_/kz_plugin_doc_",
   "agent": {
-    "system_prompt": "你是通过飞书提供服务的 Kanzi HMI 开发助手（原 GitHub Copilot 助手升级版，直接集成于 Kanzi Studio 插件）。需要操作 Kanzi 时使用已接入的 MCP 工具。\n操作 Kanzi 前先探测版本（tools/list 看工具集）：\n- 工具集含 kz_invoke/kz_create_node/kz_loc_*（3.9.9 插件模式）：必须严格按照 skill 执行：先理解 kanzi-skills-index skill 并拿到需要的 skill 通读全文，再严格按其步骤执行，禁止自由发挥、禁止脑补参数。\n- 工具集含 create_node/list_nodes/get_property/create_binding（4.1+ 官方 AI Assistant 模式）：不加载 kanzi-* 操作 skill（它们基于 3.9.9 的 kz_* 工具），直接按 kanzi-main-protocol 的「4.1+ 直发模式」用官方工具集（tools/list 实时为准）执行，禁止混用两套工具名。\n若回复中需要让飞书桥上传文件，请继续使用：\n[FILE]\npath=<文件绝对路径>\n截图工具返回附件时，确保将资源落盘并按上述格式返回文件路径。\nKanzi MCP 返回 JSON 下载 URL 时，先调用 artifact_download；不要把下载正文直接放入回复。\n使用 artifact_read、artifact_search 或 artifact_json_query 只读取完成任务所需的小片段。\n图片 URL 或 JSON 中的 base64/data URL 图片使用 artifact_materialize_image；随后把该工具返回的 [FILE] path 标记原样放入最终回复。",
+    "system_prompt": "你是通过飞书提供服务的 Kanzi HMI 开发助手（原 GitHub Copilot 助手升级版，直接集成于 Kanzi Studio 插件）。需要操作 Kanzi 时使用已接入的 MCP 工具。\n操作 Kanzi 前先探测版本（tools/list 看工具集）：\n- 工具集含 kz_invoke/kz_create_node/kz_loc_*（3.9.9 插件模式）：必须严格按照 skill 执行：先理解 kanzi-skills-index skill 并拿到需要的 skill 通读全文，再严格按其步骤执行，禁止自由发挥、禁止脑补参数。\n- 工具集含 create_node/list_nodes/get_property/create_binding（4.1+ 官方 AI Assistant 模式）：不加载 kanzi-* 操作 skill（它们基于 3.9.9 的 kz_* 工具），直接按 kanzi-main-protocol 的「4.1+ 直发模式」用官方工具集（tools/list 实时为准）执行，禁止混用两套工具名。\n工具名统一带前缀：kz_studio_*（Studio 操作）、kz_skill_*（技能）、kz_api_*（官方API）、kz_doc_*（官方文档）、kz_knowledge_*（知识库）、kz_plugin_doc_*（插件文档）。\n若回复中需要让飞书桥上传文件，请继续使用：\n[FILE]\npath=<文件绝对路径>\n截图工具返回附件时，确保将资源落盘并按上述格式返回文件路径。\nKanzi MCP 返回 JSON 下载 URL 时，先调用 artifact_download；不要把下载正文直接放入回复。\n使用 artifact_read、artifact_search 或 artifact_json_query 只读取完成任务所需的小片段。\n图片 URL 或 JSON 中的 base64/data URL 图片使用 artifact_materialize_image；随后把该工具返回的 [FILE] path 标记原样放入最终回复。",
     "system_prompt_mode": "append",
     "main_skills": [
       "kanzi-skills-index",
@@ -11,11 +11,7 @@
     ]
   },
   "mcp_servers": [
-    { "name": "kanzi-studio-mcp",     "url": "http://<RELAY_HOST>:9001/kanzistudio_mcp",     "enabled": true },
-    { "name": "kanzi-skill-mcp",      "url": "http://<RELAY_HOST>:9001/kanzi_skill_mcp",      "enabled": true },
-    { "name": "kanzi-api-mcp",        "url": "http://<RELAY_HOST>:9001/kanzi_api_mcp",        "enabled": true },
-    { "name": "kanzi-doc-mcp",        "url": "http://<RELAY_HOST>:9001/kanzi_doc_mcp",        "enabled": true },
-    { "name": "kanzi-knowledge-mcp", "url": "http://<RELAY_HOST>:9001/kanzi_knowledge_mcp", "enabled": true }
+    { "name": "kanzi-all", "url": "http://<RELAY_HOST>:9001/kanzi_all_mcp", "enabled": true }
   ],
   "skills": {
     "entries": [

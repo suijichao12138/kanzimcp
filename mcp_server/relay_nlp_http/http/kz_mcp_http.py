@@ -645,6 +645,18 @@ class HttpMcpServer:
             import skills_mcp as _sm
             self.skills_mcp = _sm.SkillsMcpHandler(skills_dir)
             log.info(f"📚 Skill MCP 已启用: 端点 /kanzi_skill_mcp, 目录 {skills_dir}")
+
+        # ★ 2026-12-31 聚合端点前缀路由表（动态拉取工具清单，前缀映射固定）
+        #   聚合端点 /kanzi_all_mcp：工具名统一前缀 kz_studio_/kz_skill_/kz_api_/kz_doc_/kz_knowledge_/kz_plugin_doc_
+        #   tools/list 时并发拉各旧端点真实清单加前缀拼接；tools/call 按前缀剥掉转发
+        self.ALL_PREFIX_ROUTES = {
+            "kz_studio_":     ("/kanzistudio_mcp", "studio"),
+            "kz_skill_":      ("/kanzi_skill_mcp", "skill"),
+            "kz_api_":        ("/kanzi_api_mcp", "api"),
+            "kz_doc_":        ("/kanzi_doc_mcp", "doc"),
+            "kz_knowledge_":  ("/kanzi_knowledge_mcp", "knowledge"),
+            "kz_plugin_doc_": ("/kanzi_plugin_doc_mcp", "plugin_doc"),
+        }
         # ★ 插件文档 MCP 本地处理器：读本地 kanzi_plugins 目录（<插件名>/doc）
         self.plugin_docs_mcp = None
         if plugins_dir:
@@ -839,12 +851,14 @@ class HttpMcpServer:
             is_skills = path_norm == "/kanzi_skill_mcp"
             is_plugin_docs = path_norm == "/kanzi_plugin_doc_mcp"
             is_knowledge = path_norm == "/kanzi_knowledge_mcp"
-            is_studio = (not is_official) and (not is_skills) and (not is_plugin_docs) and (not is_knowledge) and (
+            # 2026-12-31 聚合端点：合并所有旧 MCP 工具（动态拼接，统一前缀）
+            is_all = path_norm == "/kanzi_all_mcp"
+            is_studio = (not is_official) and (not is_skills) and (not is_plugin_docs) and (not is_knowledge) and (not is_all) and (
                 path_norm == self.url_path.rstrip("/")
                 or path_norm == "/"
                 or path_norm == "/kanzistudio_mcp"
             )
-            if not (is_official or is_studio or is_skills or is_plugin_docs or is_knowledge):
+            if not (is_official or is_studio or is_skills or is_plugin_docs or is_knowledge or is_all):
                 await self._send_http(writer, 404, "text/plain", "Not Found")
                 return
 
@@ -924,6 +938,9 @@ class HttpMcpServer:
                 # knowledge 处理在线程池执行：rebuild 是长任务（全量 embedding 数分钟），
                 # 同步跑在事件循环会卡死整个网关（插件连接/其他 MCP 全超时）。
                 resp = await asyncio.to_thread(self.knowledge_mcp.handle, req)
+            elif is_all:
+                # 2026-12-31 聚合端点：tools/list 动态拉取拼接 / tools/call 前缀路由
+                resp = await self._handle_jsonrpc_all(req, username)
             else:
                 resp = await self._handle_jsonrpc(req, username)
             if resp is None:
@@ -951,6 +968,162 @@ class HttpMcpServer:
                 writer.close()
             except Exception:
                 pass
+
+    async def _handle_jsonrpc_all(self, req: dict, username: str):
+        """2026-12-31 聚合端点 /kanzi_all_mcp：
+        tools/list → 并发拉各旧端点真实工具清单，加统一前缀拼接（动态，不写死）；
+        tools/call → 按前缀剥掉转发到对应旧端点。
+        旧端点保留不动，聚合端点独立新增入口。"""
+        if not isinstance(req, dict) or "method" not in req:
+            return {"jsonrpc": "2.0", "error": {"code": -32600, "message": "Invalid Request"},
+                    "id": req.get("id") if isinstance(req, dict) else None}
+        method = req.get("method", "")
+        req_id = req.get("id")
+
+        if method == "initialize":
+            return {"jsonrpc": "2.0", "id": req_id, "result": {
+                "protocolVersion": "2024-11-05",
+                "capabilities": {"tools": {"listChanged": False}},
+                "serverInfo": {"name": "kanzi-all-mcp", "version": "1.0.0"}}}
+        if method == "notifications/initialized":
+            return None
+        if method == "ping":
+            return {"jsonrpc": "2.0", "id": req_id, "result": {}}
+
+        if method == "tools/list":
+            merged = []
+            for prefix, (path, kind) in self.ALL_PREFIX_ROUTES.items():
+                try:
+                    tools = await self._fetch_tools_with_prefix(path, kind, prefix, username)
+                    merged.extend(tools)
+                except Exception as e:
+                    log.info(f"ℹ [聚合] {kind} 工具清单拉取失败({prefix}): {e}")
+            return {"jsonrpc": "2.0", "id": req_id, "result": {"tools": merged}}
+
+        if method == "tools/call":
+            params = req.get("params", {}) or {}
+            name = params.get("name", "") or ""
+            args = params.get("arguments", {}) or {}
+            # 按前缀路由
+            for prefix, (path, kind) in self.ALL_PREFIX_ROUTES.items():
+                if name.startswith(prefix):
+                    real_name = name[len(prefix):]
+                    result = await self._call_with_prefix(path, kind, prefix, real_name, args, username)
+                    return {"jsonrpc": "2.0", "id": req_id, "result": result}
+            return {"jsonrpc": "2.0", "id": req_id, "result": {
+                "content": [{"type": "text", "text": f"❌ 未知工具前缀: {name}"}]}}
+
+        return {"jsonrpc": "2.0", "id": req_id,
+                "error": {"code": -32601, "message": "Method not found"}}
+
+    async def _fetch_tools_with_prefix(self, path: str, kind: str, prefix: str, username: str):
+        """拉取指定旧端点的工具清单并加前缀。返回带前缀的 tool 列表。"""
+        tools = []
+        if kind == "studio":
+            # studio 走 relay（插件在线返回插件工具，离线用本地兜底表）
+            relay, handler = await self.users.start_user(username)
+            try:
+                await asyncio.wait_for(relay.wait_connected(3.0), timeout=4.0)
+            except Exception:
+                pass
+            if relay.ws and getattr(relay.ws, "state", None) and relay.ws.state.name == "OPEN":
+                try:
+                    resp = await handler.relay_request({"jsonrpc": "2.0", "id": "all-tools",
+                                                        "method": "tools/list", "params": {}}, timeout=8.0)
+                    if isinstance(resp, dict) and "result" in resp and isinstance(resp["result"], dict):
+                        tools = resp["result"].get("tools", []) or []
+                except Exception:
+                    tools = []
+            if not tools:
+                tools = self.TOOLS
+        elif kind == "skill":
+            if self.skills_mcp is not None:
+                r = self.skills_mcp.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}})
+                if isinstance(r, dict) and "result" in r:
+                    tools = r["result"].get("tools", []) or []
+        elif kind == "knowledge":
+            if self.knowledge_mcp is not None:
+                r = await asyncio.to_thread(self.knowledge_mcp.handle,
+                                            {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}})
+                if isinstance(r, dict) and "result" in r:
+                    tools = r["result"].get("tools", []) or []
+        elif kind == "plugin_doc":
+            if self.plugin_docs_mcp is not None:
+                r = self.plugin_docs_mcp.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}})
+                if isinstance(r, dict) and "result" in r:
+                    tools = r["result"].get("tools", []) or []
+        elif kind in ("api", "doc"):
+            client = self.OFFICIAL_ENDPOINTS[path][0]
+            try:
+                tools = await client.tools(refresh=False)
+            except Exception:
+                tools = []
+        # 加前缀（name 前加 prefix；schema 原样）
+        out = []
+        for t in tools or []:
+            if not isinstance(t, dict) or not t.get("name"):
+                continue
+            t2 = dict(t)
+            t2["name"] = prefix + t["name"]
+            out.append(t2)
+        return out
+
+    async def _call_with_prefix(self, path: str, kind: str, prefix: str, real_name: str, args: dict, username: str):
+        """按前缀路由 tools/call 到对应旧端点。"""
+        if kind == "studio":
+            relay, handler = await self.users.start_user(username)
+            try:
+                await asyncio.wait_for(relay.wait_connected(3.0), timeout=4.0)
+            except Exception:
+                pass
+            if not (relay.ws and getattr(relay.ws, "state", None) and relay.ws.state.name == "OPEN"):
+                return {"content": [{"type": "text",
+                                      "text": f"❌ 用户 {username} 的 Kanzi 未连接(server 可能未启动)"}]}
+            resp = await handler.relay_request({"jsonrpc": "2.0", "id": "all-call",
+                                                "method": "tools/call",
+                                                "params": {"name": real_name, "arguments": args}})
+            return self._maybe_offload_resp(resp, "all-call") if isinstance(resp, dict) else resp
+        if kind == "skill":
+            if self.skills_mcp is None:
+                return {"content": [{"type": "text", "text": "❌ Skill MCP 未启用"}]}
+            r = self.skills_mcp.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                                        "params": {"name": real_name, "arguments": args}})
+            return self._extract_result(r)
+        if kind == "knowledge":
+            if self.knowledge_mcp is None:
+                return {"content": [{"type": "text", "text": "❌ 知识库 MCP 未启用"}]}
+            r = await asyncio.to_thread(self.knowledge_mcp.handle,
+                                        {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                                         "params": {"name": real_name, "arguments": args}})
+            return self._extract_result(r)
+        if kind == "plugin_doc":
+            if self.plugin_docs_mcp is None:
+                return {"content": [{"type": "text", "text": "❌ 插件文档 MCP 未启用"}]}
+            r = self.plugin_docs_mcp.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                                             "params": {"name": real_name, "arguments": args}})
+            return self._extract_result(r)
+        if kind in ("api", "doc"):
+            client = self.OFFICIAL_ENDPOINTS[path][0]
+            try:
+                result = await client.call_raw(real_name, args)
+                return result if isinstance(result, dict) else {"content": [{"type": "text", "text": str(result)}]}
+            except Exception as e:
+                return {"content": [{"type": "text", "text": f"❌ 官方 {kind} 调用失败: {e}"}]}
+        return {"content": [{"type": "text", "text": f"❌ 未知端点: {kind}"}]}
+
+    @staticmethod
+    def _extract_result(r):
+        """从本地处理器返回里提取 result 部分（兼容 content 数组/文本）。"""
+        if not isinstance(r, dict):
+            return {"content": [{"type": "text", "text": str(r)}]}
+        if "result" in r:
+            res = r["result"]
+            if isinstance(res, dict):
+                return res
+            return {"content": [{"type": "text", "text": str(res)}]}
+        if "error" in r:
+            return {"content": [{"type": "text", "text": f"❌ {r['error']}"}]}
+        return {"content": [{"type": "text", "text": str(r)}]}
 
     async def _handle_jsonrpc_official(self, client: "OfficialMcpHttpClient", client_name: str, req: dict):
         """处理官方 api/doc 端点的 JSON-RPC: initialize / tools/list / tools/call / ping。
